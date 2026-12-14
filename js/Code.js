@@ -260,30 +260,32 @@ function doGet() {
 }
 
 function doPost(e) {
+  var result;
   try {
-    if (!e || !e.postData || !e.postData.contents) {
-      return createJsonResponse({ status: 'error', message: 'Empty request body' });
-    }
-    const request = JSON.parse(e.postData.contents);
-    const action = request.action;
-    const data = request.data || {};
-    let result;
+    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var action = body.action || '';
+    var payload = body.payload || body;
 
     switch (action) {
       case 'getPopulationList':
         result = getPopulationList();
         break;
       case 'submitRequest':
-        result = submitRequest(data);
+        result = submitRequest(payload);
         break;
       case 'checkLogin':
-        result = checkLogin(data.username, data.password);
+        var loginRes = checkLogin(payload.username, payload.password);
+        result = (
+          loginRes === true ||
+          String(loginRes).toLowerCase() === 'true' ||
+          (loginRes && loginRes.success === true)
+        );
         break;
       case 'getDashboardData':
         result = getDashboardData();
         break;
       case 'updateStatus':
-        result = updateStatus(data.id, data.status, data.note, data.assignee, data.date);
+        result = updateStatus(payload.id, payload.status, payload.note, payload.assignee, payload.date);
         break;
       case 'getMapRepairData':
         result = getMapRepairData();
@@ -292,22 +294,18 @@ function doPost(e) {
         result = getChartData();
         break;
       case 'trackRequest':
-        result = trackRequest(data.id);
-        break;
-      case 'importPopulationFromWeb':
-        result = importPopulationFromWeb(data);
-        break;
-      case 'runDriveImportFromWeb':
-        result = runDriveImportFromWeb(data);
+        result = trackRequest(payload.id);
         break;
       default:
-        result = { status: 'error', message: 'Unknown action: ' + action };
+        result = { __apiError: 'ไม่รู้จักคำสั่ง: ' + action };
     }
-    return createJsonResponse(result);
-  } catch (error) {
-    console.error('doPost error:', error);
-    return createJsonResponse({ status: 'error', message: error.toString() });
+  } catch (err) {
+    result = { __apiError: err && err.message ? err.message : String(err) };
   }
+
+  return ContentService
+    .createTextOutput(JSON.stringify(result))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function createJsonResponse(payload) {
