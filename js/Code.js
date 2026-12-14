@@ -389,9 +389,23 @@ function getPopulationList() {
 // 1. ตรวจสอบสิทธิ์เข้าสู่ระบบ Admin
 // ==========================================
 function checkLogin(username, password) {
-  const adminUser = getSetting('ADMIN_USER', CONFIG.DEFAULT_ADMIN_USER);
-  const adminPass = getSetting('ADMIN_PASS', CONFIG.DEFAULT_ADMIN_PASS);
-  return String(username || '').trim() === adminUser && String(password || '') === adminPass;
+  var u = String(username || '').trim();
+  var p = String(password || '').trim();
+
+  // กรณีตรวจสอบจากชีตใน Google Sheets (คอลัมน์ A = Username, คอลัมน์ B = Password)
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Users') || ss.getSheetByName('Admin');
+  if (sheet) {
+    var data = sheet.getDataRange().getValues();
+    for (var i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === u && String(data[i][1]).trim() === p) {
+        return true;
+      }
+    }
+  }
+
+  // กรณีตั้งรหัสผ่านในโค้ดโดยตรง (เปลี่ยนรหัสผ่านตามต้องการ)
+  return (u === 'admin' && p === '1234');
 }
 
 // ==========================================
