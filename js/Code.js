@@ -4,7 +4,7 @@
  */
 
 const CONFIG = {
-  SPREADSHEET_ID: '', // เว้นว่างไว้หากผูกสคริปต์กับ Google Sheets โดยตรง
+  SPREADSHEET_ID: '1w0R8lVXryBx0w2b-bmbb7EZ94h8UhYgTCnHg2xogMqo', // เว้นว่างไว้หากผูกสคริปต์กับ Google Sheets โดยตรง
   SHEET_NAME: 'Requests',
   POP_SHEET_NAME: 'Population',
   POP_FALLBACK_NAMES: ['Population', 'เจ้าบ้าน'],
