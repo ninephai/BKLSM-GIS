@@ -1,0 +1,3652 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>ระบบปักหมุดครัวเรือน เทศบาลตำบลบึงโขงหลง</title>
+
+  <!-- Stylesheets & Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <!-- Scripts (โหลดเฉพาะ Leaflet และ Chart.js ส่วน MapLibre 3D จะโหลดเมื่อกดใช้งาน) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --accent: #0ea5e9;
+      --bg-color: #f4f7fe;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --radius: 20px;
+    }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      background-color: var(--bg-color);
+      color: #334155;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, h5, h6 { color: var(--text-main); font-weight: 600; }
+
+    .card {
+      border: none;
+      border-radius: var(--radius);
+      background: var(--card-bg);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+    }
+
+    .btn-primary-custom {
+      background: linear-gradient(135deg, var(--primary) 0%, #3730a3 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-weight: 500;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary-custom:hover {
+      background: linear-gradient(135deg, var(--primary-hover) 0%, #312e81 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+      color: #fff;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, #312e81 0%, var(--primary) 55%, var(--accent) 100%);
+      color: #fff;
+      padding: 28px 20px 68px 20px;
+      border-radius: 0 0 30px 30px;
+      margin-bottom: -40px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(49, 46, 129, 0.18);
+    }
+
+    .nav-container {
+      background: #fff;
+      border-radius: 100px;
+      padding: 7px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+      margin: 0 auto 26px auto;
+      max-width: fit-content;
+    }
+    .nav-pills { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; border: none; }
+    .nav-pills::-webkit-scrollbar { display: none; }
+    .nav-pills .nav-link {
+      border-radius: 50px;
+      color: var(--text-muted);
+      margin: 0 3px;
+      padding: 9px 18px;
+      white-space: nowrap;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+    .nav-pills .nav-link:hover { color: var(--primary); background: #f1f5f9; }
+    .nav-pills .nav-link.active {
+      background-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.32);
+    }
+
+    .form-control, .form-select {
+      border-radius: 12px;
+      border: 1.5px solid #e2e8f0;
+      padding: 11px 14px;
+      color: #1e293b;
+      background-color: #f8fafc;
+      transition: all 0.2s ease;
+    }
+    .form-control:focus, .form-select:focus {
+      background-color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+    }
+    .form-label { font-weight: 500; color: var(--text-main); font-size: 0.92rem; margin-bottom: 6px; }
+
+    /* API Setup Banner (แสดงเฉพาะเมื่อยังไม่ใส่ GAS_API_URL) */
+    .api-setup-box {
+      background: #fffbeb;
+      border: 1.5px solid #fbbf24;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    /* Population Lookup Panel */
+    .pop-lookup-box {
+      background: linear-gradient(180deg, #eef2ff 0%, #f8fafc 100%);
+      border: 1.5px solid #c7d2fe;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 22px;
+    }
+    .pop-progress {
+      height: 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .pop-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5 0%, #10b981 100%);
+      transition: width 0.35s ease;
+    }
+    .pop-results {
+      max-height: 265px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+    .pop-item {
+      width: 100%;
+      text-align: left;
+      border: none;
+      background: #fff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.12s ease;
+    }
+    .pop-item:last-child { border-bottom: none; }
+    .pop-item:hover { background: #f8fafc; }
+    .pop-item.selected {
+      background: #eef2ff;
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .pop-item-title {
+      font-weight: 600;
+      color: #1e293b;
+      font-size: 0.92rem;
+      line-height: 1.3;
+    }
+    .pop-item-sub {
+      color: #64748b;
+      font-size: 0.78rem;
+      margin-top: 2px;
+    }
+    .pop-selected-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      border: 1.5px solid #34d399;
+    }
+    .pop-selected-banner.is-repin {
+      background: #fffbeb;
+      border-color: #fbbf24;
+    }
+
+    /* Mode Switcher */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #eef2ff;
+      padding: 6px;
+      border-radius: 14px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #4338ca;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+    }
+
+    .mode-panel {
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    /* Map Wrapper & Floating Controls */
+    .map-wrapper {
+      position: relative;
+      z-index: 1;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 38%, #e2e8f0 100%);
+    }
+    .map-wrapper[data-engine="leaflet"] {
+      perspective: 950px;
+      -webkit-perspective: 950px;
+    }
+    .map-canvas-host {
+      width: 100%;
+      position: relative;
+      z-index: 1;
+      transition: transform 0.45s ease;
+      transform-origin: center 55%;
+      -webkit-transform-origin: center 55%;
+    }
+    #formMap { height: 340px; }
+    #eventMap { height: 68vh; min-height: 460px; }
+
+    .map-toolbar {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1002;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: calc(100% - 58px);
+    }
+    .map-ctrl-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 10px;
+      padding: 3px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+    }
+    .map-ctrl-btn {
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .map-ctrl-btn:hover { background: #f1f5f9; }
+    .map-ctrl-btn.active { background: var(--primary); color: #fff; }
+    .map-ctrl-btn.active-3d {
+      background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
+      color: #fff;
+    }
+
+    .map-zoom-group {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 1002;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+    }
+    .map-zoom-btn {
+      width: 34px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: #1e293b;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .map-zoom-btn + .map-zoom-btn { border-top: 1px solid #e2e8f0; }
+    .map-zoom-btn:hover { background: #f1f5f9; }
+
+    .map-rotate-group {
+      position: absolute;
+      bottom: 42px;
+      right: 10px;
+      z-index: 1002;
+      display: none;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 10px;
+      padding: 2px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+      border: 1px solid rgba(226, 232, 240, 0.95);
+    }
+    .map-wrapper.is-3d .map-rotate-group { display: inline-flex; gap: 2px; }
+    .map-rotate-btn {
+      border: none;
+      background: transparent;
+      color: #1e293b;
+      width: 30px;
+      height: 28px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .map-rotate-btn:hover { background: #eef2ff; color: var(--primary); }
+
+    .map-hint-3d {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 1001;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      max-width: calc(100% - 145px);
+      display: none;
+      pointer-events: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .map-wrapper.is-3d .map-hint-3d { display: inline-flex; align-items: center; gap: 5px; }
+
+    .map-engine-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 1002;
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      background: rgba(15, 23, 42, 0.8);
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .map-engine-badge:hover { background: rgba(79, 70, 229, 0.92); }
+
+    .map-error-box {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: #334155;
+      background: rgba(248, 250, 252, 0.94);
+    }
+
+    /* Custom House Pins */
+    .leaflet-custom-pin { background: transparent !important; border: none !important; }
+    .leaflet-pin-anchor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%);
+      width: max-content;
+    }
+    .house-pin-root { cursor: pointer; }
+    .house-pin-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: transform 0.25s ease;
+      transform-origin: bottom center;
+    }
+    .house-pin-root:hover .house-pin-inner { transform: scale(1.1); }
+    .house-pin-label {
+      background: rgba(15, 23, 42, 0.86);
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+    .house-pin-head {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.35);
+    }
+    .house-pin-stem {
+      width: 3px;
+      height: 8px;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      transition: height 0.35s ease;
+    }
+    .map-wrapper.is-3d .house-pin-stem { height: 28px; }
+    .house-pin-shadow {
+      width: 14px;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.35);
+      border-radius: 50%;
+      filter: blur(1px);
+      margin-top: -2px;
+    }
+
+    /* Live GPS Blue Pulsing Dot */
+    .gps-dot-inner { position: relative; width: 18px; height: 18px; }
+    .gps-dot-core {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #fff;
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.7);
+    }
+    .gps-dot-pulse {
+      position: absolute;
+      inset: -10px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.3);
+      animation: gpsPulse 1.8s ease-out infinite;
+    }
+    @keyframes gpsPulse {
+      0% { transform: scale(0.45); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Popup Override */
+    .maplibregl-popup-content,
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px !important;
+      padding: 10px 12px !important;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2) !important;
+      font-family: 'Kanit', sans-serif !important;
+    }
+    .leaflet-popup-content { margin: 4px 2px !important; }
+    .leaflet-control-attribution,
+    .maplibregl-ctrl-attrib { display: none !important; }
+
+    /* Coord Summary */
+    .coord-summary {
+      background: #fff;
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .coord-summary.confirmed {
+      border-style: solid;
+      border-color: #22c55e;
+      background: #f0fdf4;
+    }
+
+    /* Photo Preview */
+    #photoPreviewWrap {
+      display: none;
+      position: relative;
+      margin-top: 10px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid #e2e8f0;
+      background: #0f172a;
+    }
+    #photoPreview { width: 100%; max-height: 240px; object-fit: cover; display: block; }
+    .btn-remove-photo { position: absolute; top: 8px; right: 8px; border-radius: 999px; }
+
+    /* Stat Cards */
+    .stat-card {
+      border-radius: 20px;
+      padding: 1.35rem;
+      color: #fff;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card h3 { margin: 8px 0 0 0; font-weight: 700; font-size: clamp(1.7rem, 4vw, 2.2rem); color: #fff; }
+    .stat-card small { font-size: 0.92rem; opacity: 0.92; }
+    .stat-icon { position: absolute; right: -10px; bottom: -18px; font-size: 4.8rem; opacity: 0.2; }
+
+    .bg-pending { background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); }
+    .bg-process { background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); }
+    .bg-done { background: linear-gradient(135deg, #16a34a 0%, #4ade80 100%); }
+    .bg-cancel { background: linear-gradient(135deg, #dc2626 0%, #f87171 100%); }
+
+    #admin-login-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg-color);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 20px;
+    }
+
+    .table-light th {
+      background-color: #f8fafc;
+      border-bottom: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+    .table td { vertical-align: middle; border-bottom-color: #f1f5f9; padding: 13px 10px; }
+
+    .modal { z-index: 1060 !important; }
+    .modal-backdrop { z-index: 1055 !important; }
+
+    @media (max-width: 576px) {
+      #formMap { height: 300px; }
+      .map-ctrl-btn { padding: 4px 7px; font-size: 0.72rem; }
+      .nav-pills .nav-link { padding: 8px 14px; font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="app-header">
+    <h2 class="fw-bold mb-1 text-white"><i class="bi bi-houses-fill me-1"></i> ระบบปักหมุดครัวเรือน เทศบาลตำบลบึงโขงหลง</h2>
+    <p class="mb-0 text-white opacity-75">บันทึกพิกัดครัวเรือน เทศบาลตำบลบึงโขงหลง 12 หมู่บ้าน</p>
+  </div>
+
+  <div class="container" style="position: relative; z-index: 10;">
+
+    <!-- เมนูแท็บ -->
+    <div class="nav-container">
+      <ul class="nav nav-pills" id="myTab" role="tablist">
+        <li class="nav-item">
+          <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#user-form" type="button" onclick="onTabClick('#user-form')">
+            <i class="bi bi-pin-map-fill me-1"></i> ปักหมุดบ้าน
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#map-panel" type="button" onclick="onTabClick('#map-panel')">
+            <i class="bi bi-globe-asia-australia me-1"></i> แผนที่บ้าน
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#admin-panel" type="button" onclick="onTabClick('#admin-panel')">
+            <i class="bi bi-shield-lock-fill me-1"></i> หลังบ้าน (Admin)
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-bs-toggle="tab" data-bs-target="#stats-panel" type="button" onclick="onTabClick('#stats-panel')">
+            <i class="bi bi-bar-chart-fill me-1"></i> สถิติ
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tab-content pb-5">
+
+      <!-- 1. แท็บปักหมุดบ้าน -->
+      <div class="tab-pane fade show active" id="user-form">
+        <div class="card p-3 p-md-5 mx-auto" style="max-width: 760px;">
+          <h4 class="fw-bold mb-3 text-center">
+            <i class="bi bi-house-add-fill text-primary me-1"></i> บันทึกข้อมูลและพิกัดบ้านประชากร
+          </h4>
+
+          <!-- กล่องตั้งค่า API URL (แสดงอัตโนมัติเฉพาะเมื่อยังไม่ได้ใส่ GAS_API_URL ในโค้ด) -->
+          <div class="api-setup-box" id="apiSetupBox" style="display:none;">
+            <div class="fw-semibold text-warning-emphasis mb-1">
+              <i class="bi bi-link-45deg me-1"></i> เชื่อมต่อฐานข้อมูล Google Apps Script
+            </div>
+            <div class="small text-secondary mb-2">
+              วางลิงก์ Web App (ลงท้ายด้วย <code>/exec</code>) หรือกำหนดค่าถาวรในตัวแปร <code>GAS_API_URL</code> ในไฟล์ <code>index.html</code>
+            </div>
+            <div class="input-group input-group-sm">
+              <input type="url" id="apiUrlInput" class="form-control bg-white" placeholder="https://script.google.com/macros/s/.../exec">
+              <button type="button" class="btn btn-warning fw-medium" onclick="saveApiUrlFromUi()">บันทึกและเชื่อมต่อ</button>
+            </div>
+          </div>
+
+          <!-- กล่องค้นหารายชื่อจากชีต "Population" / "เจ้าบ้าน" -->
+          <div class="pop-lookup-box" id="popLookupBox">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="fw-semibold text-dark">
+                <i class="bi bi-person-lines-fill text-primary me-1"></i> ค้นหารายชื่อเจ้าบ้านเพื่อกรอกอัตโนมัติ
+              </div>
+              <div class="d-flex align-items-center gap-1">
+                <span id="popCountBadge" class="badge bg-white text-primary border px-2 py-1">กำลังโหลดรายชื่อ...</span>
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2" style="border-radius:8px; height:26px;" onclick="loadPopulationList(true)" title="โหลดรายชื่อใหม่">
+                  <i class="bi bi-arrow-clockwise"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="pop-progress mb-3">
+              <div class="pop-progress-bar" id="popProgressBar"></div>
+            </div>
+
+            <div id="popStatusNotice" class="alert alert-warning py-2 px-3 small mb-2" style="display:none; border-radius:10px;"></div>
+
+            <div class="row g-2 mb-2">
+              <div class="col-6">
+                <select id="popTumboonFilter" class="form-select form-select-sm bg-white" onchange="onTumboonChange()">
+                  <option value="">ทุกตำบล</option>
+                </select>
+              </div>
+              <div class="col-6">
+                <select id="popBanFilter" class="form-select form-select-sm bg-white" onchange="filterPopulationList(true)">
+                  <option value="">ทุกหมู่บ้าน</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="input-group mb-2">
+              <span class="input-group-text bg-white border-end-0" style="border-radius:12px 0 0 12px;">
+                <i class="bi bi-search text-primary"></i>
+              </span>
+              <input type="text" id="popSearchInput" class="form-control bg-white border-start-0 border-end-0 ps-0"
+                     placeholder="พิมพ์ชื่อ, สกุล, บ้านเลขที่ หรือรหัสประจำบ้าน..." oninput="onPopSearchInput()">
+              <button type="button" id="btnClearPopSearch" class="btn btn-outline-secondary bg-white border-start-0"
+                      style="border-radius:0 12px 12px 0; border-color:#e2e8f0; display:none;" onclick="clearPopSearch()" title="ล้างคำค้นหา">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="popOnlyUnpinned" checked onchange="onUnpinnedToggle()">
+                <label class="form-check-label small text-secondary" for="popOnlyUnpinned">แสดงเฉพาะที่ยังไม่ปักหมุด</label>
+              </div>
+              <small id="popMatchSummary" class="text-muted"></small>
+            </div>
+
+            <div id="popResultsBox" class="pop-results" style="display:none;"></div>
+
+            <div id="selectedPopBanner" class="pop-selected-banner">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <div class="small" id="selectedPopText"></div>
+                <div class="d-flex flex-column gap-1 flex-shrink-0">
+                  <button type="button" id="btnViewOldPin" class="btn btn-sm btn-outline-primary py-0 px-2" style="border-radius:8px; display:none;" onclick="viewSelectedOldPin()">
+                    <i class="bi bi-geo-alt"></i> ดูจุดเดิม
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="border-radius:8px;" onclick="clearSelectedPopulation(true)">
+                    ล้างการเลือก
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <form id="houseForm" novalidate>
+            <input type="hidden" id="selectedPopRow" name="popRow" value="">
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-sm-6">
+                <label class="form-label">ชื่อ (รวมคำนำหน้า) <span class="text-danger">*</span></label>
+                <input type="text" id="firstName" name="firstName" class="form-control" placeholder="ระบุชื่อ" required>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label">นามสกุล <span class="text-danger">*</span></label>
+                <input type="text" id="lastName" name="lastName" class="form-control" placeholder="ระบุนามสกุล" required>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-5 col-sm-4">
+                <label class="form-label">บ้านเลขที่ <span class="text-danger">*</span></label>
+                <input type="text" id="houseNo" name="houseNo" class="form-control" placeholder="เช่น 123/4" required>
+              </div>
+              <div class="col-7 col-sm-8">
+                <label class="form-label">รหัสประจำบ้าน (HouseID)</label>
+                <input type="text" id="houseIdInput" name="houseId" class="form-control" placeholder="กรอกอัตโนมัติเมื่อเลือกจากรายชื่อ">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">หมู่ที่ / บ้าน / ตำบล / อำเภอ / จังหวัด</label>
+              <input type="text" id="addressExtra" name="addressExtra" class="form-control" placeholder="เช่น หมู่ 13 บ้านสว่างพัฒนา ต.บึงโขงหลง อ.บึงโขงหลง จ.บึงกาฬ">
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-12 col-sm-4">
+                <label class="form-label">เบอร์โทรติดต่อ</label>
+                <input type="tel" id="phone" name="phone" class="form-control" placeholder="08X-XXX-XXXX">
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label">ประเภทบ้าน</label>
+                <select id="houseType" name="houseType" class="form-select">
+                  <option value="บ้านพักอาศัย">บ้านพักอาศัย</option>
+                  <option value="บ้านเช่า/หอพัก">บ้านเช่า / หอพัก</option>
+                  <option value="ร้านค้า/กิจการ">ร้านค้า / กิจการ</option>
+                  <option value="บ้านเกษตร/สวน">บ้านเกษตร / สวน</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label">กลุ่มครัวเรือน</label>
+                <select id="householdGroup" name="householdGroup" class="form-select">
+                  <option value="ครัวเรือนทั่วไป">🟢 ครัวเรือนทั่วไป</option>
+                  <option value="กลุ่มเปราะบาง/ผู้สูงอายุ">🟡 ผู้สูงอายุ / เปราะบาง</option>
+                  <option value="ควรติดตาม/เฝ้าระวัง">🔴 ควรติดตาม / เฝ้าระวัง</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ส่วนเลือกวิธีการปักหมุด -->
+            <div class="mb-3">
+              <label class="form-label">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i> เลือกวิธีการปักหมุดตำแหน่ง <span class="text-danger">*</span>
+              </label>
+
+              <div class="mode-switch mb-3">
+                <button type="button" class="mode-btn active" id="btnModeWalk" onclick="switchPinMode('walk')">
+                  <i class="bi bi-person-walking me-1"></i> เดินปักหมุด (GPS)
+                </button>
+                <button type="button" class="mode-btn" id="btnModeManual" onclick="switchPinMode('manual')">
+                  <i class="bi bi-input-cursor-text me-1"></i> ใส่ค่าตำแหน่งเอง
+                </button>
+              </div>
+
+              <!-- โหมด 1: เดินปักหมุด -->
+              <div id="walkModePanel" class="mode-panel mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                  <span id="gpsAccuracyBadge" class="badge bg-secondary-subtle text-secondary-emphasis border px-3 py-2">
+                    <i class="bi bi-broadcast me-1"></i> ยังไม่เริ่มติดตาม GPS
+                  </span>
+                  <small class="text-muted">ระยะทางเดิน: <b id="walkDistance">0 ม.</b></small>
+                </div>
+
+                <div class="small text-muted mb-3" id="liveCoordReadout">ตำแหน่งปัจจุบัน: -</div>
+
+                <div class="row g-2 mb-2">
+                  <div class="col-7 col-sm-5">
+                    <button type="button" id="btnToggleWalk" class="btn btn-primary w-100" style="border-radius:10px;" onclick="toggleWalkTracking()">
+                      <i class="bi bi-play-fill me-1"></i> เริ่มเดินติดตาม GPS
+                    </button>
+                  </div>
+                  <div class="col-5 col-sm-4">
+                    <button type="button" class="btn btn-outline-primary w-100" style="border-radius:10px;" onclick="getSingleLocation(false)">
+                      <i class="bi bi-crosshair me-1"></i> จับพิกัดครั้งเดียว
+                    </button>
+                  </div>
+                  <div class="col-12 col-sm-3">
+                    <button type="button" class="btn btn-outline-secondary w-100" style="border-radius:10px;" onclick="clearWalkTrail()">
+                      <i class="bi bi-eraser me-1"></i> ล้างเส้น
+                    </button>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-success w-100 py-2 fw-medium" style="border-radius:10px;" onclick="pinCurrentGps()">
+                  <i class="bi bi-geo-fill me-1"></i> ปักหมุดบ้าน ณ ตำแหน่งปัจจุบัน
+                </button>
+
+                <div class="form-check form-switch mt-2 mb-0">
+                  <input class="form-check-input" type="checkbox" id="autoFollowGps" checked>
+                  <label class="form-check-label small text-muted" for="autoFollowGps">เลื่อนแผนที่ตามตำแหน่งเดินอัตโนมัติ</label>
+                </div>
+              </div>
+
+              <!-- โหมด 2: ใส่ค่าตำแหน่งเอง -->
+              <div id="manualModePanel" class="mode-panel mb-3" style="display:none;">
+                <div class="mb-2">
+                  <label class="form-label small text-muted mb-1">วางพิกัดคู่ด่วน หรือลิงก์ Google Maps (ไม่บังคับ)</label>
+                  <div class="input-group input-group-sm">
+                    <input type="text" id="quickCoordPaste" class="form-control" placeholder="เช่น 17.986300, 104.015200">
+                    <button type="button" class="btn btn-outline-primary" onclick="parseQuickCoord()">แยกพิกัด</button>
+                  </div>
+                </div>
+
+                <div class="row g-2 align-items-end">
+                  <div class="col-6 col-sm-4">
+                    <label class="form-label small mb-1">ละติจูด (Latitude)</label>
+                    <input type="number" step="any" inputmode="decimal" id="manualLat" class="form-control" placeholder="17.986300">
+                  </div>
+                  <div class="col-6 col-sm-4">
+                    <label class="form-label small mb-1">ลองจิจูด (Longitude)</label>
+                    <input type="number" step="any" inputmode="decimal" id="manualLng" class="form-control" placeholder="104.015200">
+                  </div>
+                  <div class="col-12 col-sm-4">
+                    <button type="button" class="btn btn-primary w-100 py-2" style="border-radius:12px;" onclick="applyManualCoords()">
+                      <i class="bi bi-pin-map me-1"></i> ปักหมุดตามค่านี้
+                    </button>
+                  </div>
+                </div>
+                <small class="text-muted d-block mt-2">
+                  <i class="bi bi-info-circle"></i> สามารถแตะบนแผนที่หรือลากหมุดสีแดงเพื่อขยับให้ตรงหลังคาบ้านได้
+                </small>
+              </div>
+
+              <!-- แผนที่ปักหมุด (2D / 3D) -->
+              <div class="map-wrapper mb-2" id="formMapWrapper">
+                <div class="map-toolbar">
+                  <div class="map-ctrl-group">
+                    <button type="button" class="map-ctrl-btn active" data-action="dim" data-val="2d" onclick="formMapCtrl && formMapCtrl.set3D(false)">2D</button>
+                    <button type="button" class="map-ctrl-btn" data-action="dim" data-val="3d" onclick="formMapCtrl && formMapCtrl.set3D(true)">3D</button>
+                  </div>
+                  <div class="map-ctrl-group">
+                    <button type="button" class="map-ctrl-btn" data-action="style" data-val="osm" onclick="formMapCtrl && formMapCtrl.setBasemap('osm')">ถนน</button>
+                    <button type="button" class="map-ctrl-btn active" data-action="style" data-val="satellite" onclick="formMapCtrl && formMapCtrl.setBasemap('satellite')">ดาวเทียม</button>
+                    <button type="button" class="map-ctrl-btn" data-action="style" data-val="vector3d" onclick="formMapCtrl && formMapCtrl.setBasemap('vector3d')">อาคาร 3D</button>
+                  </div>
+                </div>
+
+                <div class="map-zoom-group">
+                  <button type="button" class="map-zoom-btn" onclick="formMapCtrl && formMapCtrl.zoomIn()" title="ขยายเข้า">+</button>
+                  <button type="button" class="map-zoom-btn" onclick="formMapCtrl && formMapCtrl.zoomOut()" title="ย่อออก">−</button>
+                </div>
+
+                <div class="map-rotate-group">
+                  <button type="button" class="map-rotate-btn" onclick="formMapCtrl && formMapCtrl.rotate3D(-25)" title="หมุนซ้าย">↺</button>
+                  <button type="button" class="map-rotate-btn" onclick="formMapCtrl && formMapCtrl.resetBearing()" title="หันทิศเหนือ">N</button>
+                  <button type="button" class="map-rotate-btn" onclick="formMapCtrl && formMapCtrl.rotate3D(25)" title="หมุนขวา">↻</button>
+                </div>
+
+                <div id="formMap" class="map-canvas-host"></div>
+                <div class="map-hint-3d" data-role="hint"></div>
+                <button type="button" class="map-engine-badge" data-role="engine-badge" onclick="formMapCtrl && formMapCtrl.toggleEngine()">
+                  กำลังเตรียมแผนที่...
+                </button>
+              </div>
+
+              <!-- ค่าพิกัดที่ยืนยันแล้ว -->
+              <div id="coordSummary" class="coord-summary">
+                <div>
+                  <span id="pinStatusBadge" class="badge bg-warning text-dark me-2">ยังไม่ปักหมุด</span>
+                  <span id="pinCoordText" class="small fw-medium text-secondary">กรุณากดปักหมุด GPS ใส่ค่าพิกัด หรือแตะบนแผนที่</span>
+                </div>
+                <small id="pinModeText" class="text-muted"></small>
+              </div>
+              <input type="hidden" id="userLat" name="lat" required>
+              <input type="hidden" id="userLng" name="lng" required>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">รายละเอียดเพิ่มเติม (จุดสังเกต / จำนวนสมาชิก)</label>
+              <textarea id="noteDetail" name="noteDetail" class="form-control" rows="2" placeholder="เช่น บ้านปูนชั้นเดียวหลังคาสีน้ำเงิน มีสมาชิก 4 คน"></textarea>
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label"><i class="bi bi-camera-fill text-primary me-1"></i> แนบไฟล์ภาพบ้าน</label>
+              <input type="file" id="photoFile" class="form-control" accept="image/*" onchange="handlePhotoPreview(this)">
+              <small id="photoInfoText" class="text-muted d-block mt-1">ระบบจะย่อขนาดภาพอัตโนมัติก่อนอัปโหลดเพื่อให้ส่งไวขึ้น</small>
+              <div id="photoPreviewWrap">
+                <img id="photoPreview" alt="ตัวอย่างภาพบ้าน">
+                <button type="button" class="btn btn-sm btn-danger btn-remove-photo" onclick="clearPhoto()">
+                  <i class="bi bi-x-lg"></i> ลบรูป
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary-custom w-100 py-3 fs-5">
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> บันทึกข้อมูลบ้านและพิกัด
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 2. แท็บแผนที่บ้านประชากรรวม (2D / 3D) -->
+      <div class="tab-pane fade" id="map-panel">
+        <div class="card p-3 p-md-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h4 class="fw-bold mb-0">
+              <i class="bi bi-map-fill text-primary me-2"></i> แผนที่บ้านประชากรทั้งหมด
+            </h4>
+            <div class="d-flex align-items-center gap-2">
+              <span id="mapResultCount" class="badge bg-primary-subtle text-primary px-3 py-2">แสดง 0 หลัง</span>
+              <button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:10px;" onclick="locateOnEventMap()">
+                <i class="bi bi-crosshair"></i> ตำแหน่งฉัน
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:10px;" onclick="loadMapData()">
+                <i class="bi bi-arrow-clockwise"></i> รีเฟรช
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-4">
+              <div class="input-group">
+                <span class="input-group-text bg-white border-end-0" style="border-radius:12px 0 0 12px;"><i class="bi bi-search"></i></span>
+                <input type="text" id="mapSearch" class="form-control border-start-0 ps-0" style="border-radius:0 12px 12px 0;"
+                       placeholder="ค้นหา ชื่อ, สกุล, บ้านเลขที่, HouseID..." oninput="filterMapMarkers()">
+              </div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+              <select id="mapStatusFilter" class="form-select" onchange="filterMapMarkers()">
+                <option value="ALL">ทุกสถานะ</option>
+                <option value="Pending">รอตรวจสอบ</option>
+                <option value="In Progress">ยืนยันพิกัดแล้ว</option>
+                <option value="Completed">สำรวจครบถ้วน</option>
+                <option value="Cancelled">บ้านร้าง / ยกเลิก</option>
+              </select>
+            </div>
+            <div class="col-6 col-sm-3 col-md-2">
+              <input type="date" id="mapDateFrom" class="form-control" onchange="filterMapMarkers()" title="ตั้งแต่วันที่">
+            </div>
+            <div class="col-6 col-sm-3 col-md-2">
+              <input type="date" id="mapDateTo" class="form-control" onchange="filterMapMarkers()" title="ถึงวันที่">
+            </div>
+            <div class="col-12 col-md-1">
+              <button type="button" class="btn btn-light w-100 h-100 border text-secondary" style="border-radius:12px;" onclick="resetMapFilters()" title="รีเซ็ตตัวกรอง">
+                <i class="bi bi-arrow-counterclockwise"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="map-wrapper" id="eventMapWrapper">
+            <div class="map-toolbar">
+              <div class="map-ctrl-group">
+                <button type="button" class="map-ctrl-btn active" data-action="dim" data-val="2d" onclick="eventMapCtrl && eventMapCtrl.set3D(false)">2D</button>
+                <button type="button" class="map-ctrl-btn" data-action="dim" data-val="3d" onclick="eventMapCtrl && eventMapCtrl.set3D(true)">3D</button>
+              </div>
+              <div class="map-ctrl-group">
+                <button type="button" class="map-ctrl-btn" data-action="style" data-val="osm" onclick="eventMapCtrl && eventMapCtrl.setBasemap('osm')">ถนน</button>
+                <button type="button" class="map-ctrl-btn active" data-action="style" data-val="satellite" onclick="eventMapCtrl && eventMapCtrl.setBasemap('satellite')">ดาวเทียม</button>
+                <button type="button" class="map-ctrl-btn" data-action="style" data-val="vector3d" onclick="eventMapCtrl && eventMapCtrl.setBasemap('vector3d')">อาคาร 3D</button>
+              </div>
+            </div>
+
+            <div class="map-zoom-group">
+              <button type="button" class="map-zoom-btn" onclick="eventMapCtrl && eventMapCtrl.zoomIn()" title="ขยายเข้า">+</button>
+              <button type="button" class="map-zoom-btn" onclick="eventMapCtrl && eventMapCtrl.zoomOut()" title="ย่อออก">−</button>
+            </div>
+
+            <div class="map-rotate-group">
+              <button type="button" class="map-rotate-btn" onclick="eventMapCtrl && eventMapCtrl.rotate3D(-25)" title="หมุนซ้าย">↺</button>
+              <button type="button" class="map-rotate-btn" onclick="eventMapCtrl && eventMapCtrl.resetBearing()" title="หันทิศเหนือ">N</button>
+              <button type="button" class="map-rotate-btn" onclick="eventMapCtrl && eventMapCtrl.rotate3D(25)" title="หมุนขวา">↻</button>
+            </div>
+
+            <div id="eventMap" class="map-canvas-host"></div>
+            <div class="map-hint-3d" data-role="hint"></div>
+            <button type="button" class="map-engine-badge" data-role="engine-badge" onclick="eventMapCtrl && eventMapCtrl.toggleEngine()">
+              กำลังเตรียมแผนที่...
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. แท็บหลังบ้าน (Admin) -->
+      <div class="tab-pane fade" id="admin-panel" style="position: relative; min-height: 500px;">
+        <div id="admin-login-overlay">
+          <div class="card p-4 p-md-5 shadow-sm text-center" style="width: 100%; max-width: 390px;">
+            <div class="mb-3" style="font-size: 3.2rem; color: var(--primary);">
+              <i class="bi bi-shield-lock-fill"></i>
+            </div>
+            <h4 class="fw-bold mb-4">เข้าสู่ระบบเจ้าหน้าที่</h4>
+            <input type="text" id="adminUser" class="form-control mb-3" placeholder="Username">
+            <input type="password" id="adminPass" class="form-control mb-4" placeholder="Password" onkeydown="if(event.key==='Enter') handleLogin()">
+            <button type="button" class="btn btn-primary-custom w-100 py-3" onclick="handleLogin()">เข้าสู่ระบบ</button>
+          </div>
+        </div>
+
+        <div id="dashboard-content" style="display: none;">
+          <div class="card p-3 p-md-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h5 class="fw-bold mb-0">
+                  <i class="bi bi-list-check me-2 text-primary"></i> รายการข้อมูลบ้านประชากรที่ปักหมุดแล้ว
+                </h5>
+                <small id="adminPopSummary" class="text-muted"></small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:10px;" onclick="loadDashboard()">
+                <i class="bi bi-arrow-clockwise"></i> โหลดใหม่
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle text-nowrap">
+                <thead class="table-light">
+                  <tr>
+                    <th>ID / กลุ่มครัวเรือน</th>
+                    <th>ชื่อ - สกุล / โทร</th>
+                    <th>บ้านเลขที่และรายละเอียด</th>
+                    <th>สถานะ</th>
+                    <th class="text-center">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="dashTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. แท็บสถิติ -->
+      <div class="tab-pane fade" id="stats-panel">
+        <div class="card p-3 p-md-4 mb-3" id="statsPopCard" style="display:none;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="fw-semibold text-dark"><i class="bi bi-database-check text-primary me-1"></i> ความคืบหน้าเทียบฐานข้อมูลเจ้าบ้าน</span>
+            <span class="fw-semibold text-primary" id="statsPopText">0 / 0 หลัง (0%)</span>
+          </div>
+          <div class="pop-progress" style="height:10px;">
+            <div class="pop-progress-bar" id="statsPopBar"></div>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-lg-3">
+            <div class="stat-card bg-pending">
+              <small>รอตรวจสอบ</small>
+              <h3 id="stat-pending">0</h3>
+              <i class="bi bi-hourglass-split stat-icon"></i>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="stat-card bg-process">
+              <small>ยืนยันพิกัดแล้ว</small>
+              <h3 id="stat-process">0</h3>
+              <i class="bi bi-geo-alt-fill stat-icon"></i>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="stat-card bg-done">
+              <small>สำรวจครบถ้วน</small>
+              <h3 id="stat-done">0</h3>
+              <i class="bi bi-house-check-fill stat-icon"></i>
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="stat-card bg-cancel">
+              <small>บ้านร้าง / ยกเลิก</small>
+              <h3 id="stat-cancel">0</h3>
+              <i class="bi bi-house-x-fill stat-icon"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12 col-lg-5">
+            <div class="card p-4 h-100">
+              <h6 class="fw-bold mb-4 text-center">สัดส่วนสถานะการสำรวจ</h6>
+              <div style="position: relative; height: 290px; width: 100%;">
+                <canvas id="statusChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-7">
+            <div class="card p-4 h-100">
+              <h6 class="fw-bold mb-4 text-center">จำนวนครัวเรือนแยกตามกลุ่ม</h6>
+              <div style="position: relative; height: 290px; width: 100%;">
+                <canvas id="priorityChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal จัดการสถานะ -->
+  <div class="modal fade" id="statusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content card">
+        <div class="modal-header border-0 p-4 pb-0">
+          <h5 class="modal-title fw-bold">อัปเดตสถานะข้อมูลบ้าน</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <input type="hidden" id="currentId">
+          <div class="mb-3">
+            <label class="form-label">สถานะ</label>
+            <select id="selectStatus" class="form-select">
+              <option value="Pending">รอตรวจสอบ</option>
+              <option value="In Progress">ยืนยันพิกัดแล้ว</option>
+              <option value="Completed">สำรวจครบถ้วน</option>
+              <option value="Cancelled">บ้านร้าง / ยกเลิก</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">เจ้าหน้าที่ผู้สำรวจ / ตรวจสอบ</label>
+            <input type="text" id="techAssignee" class="form-control" placeholder="ชื่อเจ้าหน้าที่ หรือ อสม.">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">วันที่ตรวจสอบ</label>
+            <input type="date" id="repairDate" class="form-control">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">บันทึกเพิ่มเติม</label>
+            <textarea id="techNote" class="form-control" rows="2" placeholder="ระบุหมายเหตุจากการลงพื้นที่..."></textarea>
+          </div>
+          <button type="button" class="btn btn-primary-custom w-100 py-3 mt-2" onclick="saveStatusUpdate()">
+            บันทึกการเปลี่ยนแปลง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    // =========================================================================
+    // [สำคัญ] วางลิงก์ Web App (/exec) ของ Google Apps Script ที่ Deploy แล้วตรงนี้
+    // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
+    // =========================================================================
+    var GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxw3WAW0Zsg8VF2dM-vn6r5ySrAzwT_GdCEAeOxtgbMOb6D-5QeQIJBTZ_a0amvUpi8eQ/exec';
+    var API_STORAGE_KEY = 'bungkhonglong_gas_api_url';
+
+    function renderFatalMapMessage(msg) {
+      var host = document.getElementById('formMap');
+      var wrapper = document.getElementById('formMapWrapper');
+      if (host && (!window.formMapCtrl || !window.formMapCtrl.engine)) {
+        host.innerHTML =
+          '<div class="map-error-box">' +
+            '<i class="bi bi-exclamation-triangle-fill fs-2 text-danger mb-2"></i>' +
+            '<div class="fw-semibold mb-1">ไม่สามารถเปิดแผนที่ได้</div>' +
+            '<div class="small text-muted mb-2" style="word-break:break-word;">' + escapeHtml(msg) + '</div>' +
+            '<button type="button" class="btn btn-sm btn-primary" onclick="location.reload()">ลองโหลดใหม่</button>' +
+          '</div>';
+      }
+      if (wrapper) {
+        var b = wrapper.querySelector('[data-role="engine-badge"]');
+        if (b && (!window.formMapCtrl || !window.formMapCtrl.engine)) {
+          b.textContent = 'โหลดไม่สำเร็จ';
+        }
+      }
+    }
+
+    window.addEventListener('error', function(e) {
+      if (e && e.message) {
+        renderFatalMapMessage(e.message + (e.lineno ? ' (บรรทัด ' + e.lineno + ')' : ''));
+      }
+    });
+
+    // ==========================================
+    // Safe Alert / Toast / String Helpers
+    // ==========================================
+    function showAlert(title, text, icon, html) {
+      if (typeof window.Swal !== 'undefined') {
+        var opts = { title: title, icon: icon || 'info' };
+        if (html) opts.html = html;
+        else opts.text = text || '';
+        return window.Swal.fire(opts);
+      }
+      alert(title + (text ? '\n' + text : ''));
+      return Promise.resolve();
+    }
+
+    function showLoading(title) {
+      if (typeof window.Swal !== 'undefined') {
+        window.Swal.fire({
+          title: title || 'กำลังดำเนินการ...',
+          allowOutsideClick: false,
+          didOpen: function() { window.Swal.showLoading(); }
+        });
+      }
+    }
+
+    function closeLoading() {
+      if (typeof window.Swal !== 'undefined') {
+        window.Swal.close();
+      }
+    }
+
+    function showToast(icon, title) {
+      if (typeof window.Swal !== 'undefined') {
+        window.Swal.fire({
+          toast: true,
+          position: 'top-end',
+          showConfirmButton: false,
+          timer: 2800,
+          timerProgressBar: true,
+          icon: icon || 'info',
+          title: title
+        });
+      }
+    }
+
+    function escapeHtml(value) {
+      var str = (value === null || value === undefined) ? '' : String(value);
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeImageUrl(url) {
+      if (!url || typeof url !== 'string') return '';
+      var trimmed = url.trim();
+      return /^(https?:\/\/|data:image\/)/i.test(trimmed) ? trimmed : '';
+    }
+
+    function getErrorMessage(err, fallback) {
+      return (err && err.message) ? err.message : fallback;
+    }
+
+    function normalizeHouseId(val) {
+      return String(val === null || val === undefined ? '' : val).replace(/[-\s]/g, '').trim();
+    }
+
+    function formatNumber(n) {
+      return Number(n || 0).toLocaleString('th-TH');
+    }
+
+    var THAI_PREFIX_RE = /^(ว่าที่\s*ร\.ต\.[ตทอ]?\.?|ว่าที่ร้อย[^\s]+|นางสาว|น\.ส\.|นาง|นาย|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|ร\.ต\.ต\.|ร\.ต\.ท\.|ร\.ต\.อ\.|ร\.ต\.|พ\.ต\.ต\.|พ\.ต\.ท\.|พ\.ต\.อ\.|พ\.อ\.|พ\.จ\.อ\.|จ\.ส\.ต\.|จ\.ส\.ท\.|จ\.ส\.อ\.|ส\.ต\.ต\.|ส\.ต\.ท\.|ส\.ต\.อ\.|ส\.ท\.|ส\.อ\.|ด\.ต\.|พระมหา|พระอธิการ|พระ|สามเณร|แม่ชี)\s+/;
+
+    function splitThaiName(full) {
+      var s = String(full || '').replace(/\s+/g, ' ').trim();
+      if (!s || s.indexOf('[ตรวจสอบชื่อ') === 0) {
+        return { firstName: '', lastName: '', needsNameEdit: s.indexOf('[ตรวจสอบชื่อ') === 0 };
+      }
+      var merged = s.replace(THAI_PREFIX_RE, '$1');
+      var parts = merged.split(' ');
+      if (parts.length === 1) {
+        return { firstName: parts[0], lastName: '', needsNameEdit: false };
+      }
+      return {
+        firstName: parts[0],
+        lastName: parts.slice(1).join(' '),
+        needsNameEdit: false
+      };
+    }
+
+    function formatAddressExtra(moo, ban, tumboon, distric, province) {
+      var parts = [];
+      if (moo) parts.push(/^หมู่/.test(moo) ? moo : ('หมู่ ' + moo));
+      if (ban) parts.push(/^บ้าน/.test(ban) ? ban : ('บ้าน' + ban));
+      if (tumboon) parts.push(/^(ต\.|ตำบล)/.test(tumboon) ? tumboon.replace(/^ตำบล\s*/, 'ต.') : ('ต.' + tumboon));
+      if (distric) parts.push(/^(อ\.|อำเภอ)/.test(distric) ? distric.replace(/^อำเภอ\s*/, 'อ.') : ('อ.' + distric));
+      if (province) parts.push(/^(จ\.|จังหวัด)/.test(province) ? province.replace(/^จังหวัด\s*/, 'จ.') : ('จ.' + province));
+      return parts.join(' ');
+    }
+
+    function buildPopSearchKey(item) {
+      return (
+        item.houseNo + ' ' +
+        item.name + ' ' +
+        item.houseId + ' ' +
+        normalizeHouseId(item.houseId) + ' ' +
+        (item.moo ? ('หมู่ ' + item.moo + ' หมู่' + item.moo + ' ม.' + item.moo) : '') + ' ' +
+        item.ban + ' ' +
+        item.tumboon
+      ).toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    // ==========================================
+    // เชื่อมต่อ Google Apps Script Web App API (สำหรับ GitHub Pages)
+    // ==========================================
+    function getActiveApiUrl() {
+      var hardcoded = String(GAS_API_URL || '').trim();
+      if (/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(hardcoded)) {
+        return hardcoded;
+      }
+      try {
+        var saved = String(localStorage.getItem(API_STORAGE_KEY) || '').trim();
+        if (/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(saved)) {
+          return saved;
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function checkApiConfiguration() {
+      var box = document.getElementById('apiSetupBox');
+      if (!box) return;
+      var url = getActiveApiUrl();
+      box.style.display = url ? 'none' : 'block';
+    }
+
+    function saveApiUrlFromUi() {
+      var val = String(document.getElementById('apiUrlInput').value || '').trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(val)) {
+        showAlert('ลิงก์ไม่ถูกต้อง', 'กรุณาวาง URL ที่ขึ้นต้นด้วย https://script.google.com/macros/s/ และลงท้ายด้วย /exec', 'warning');
+        return;
+      }
+      try {
+        localStorage.setItem(API_STORAGE_KEY, val);
+      } catch (e) {}
+      GAS_API_URL = val;
+      checkApiConfiguration();
+      showToast('success', 'บันทึกการเชื่อมต่อ API แล้ว');
+      loadPopulationList(true);
+    }
+
+    function callAPI(action, data) {
+      var apiUrl = getActiveApiUrl();
+      if (!apiUrl) {
+        checkApiConfiguration();
+        return Promise.reject(new Error('ยังไม่ได้ตั้งค่า GAS_API_URL กรุณาวางลิงก์ Web App (/exec) ของ Google Apps Script'));
+      }
+
+      var payload = data || {};
+      return fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify({
+          action: action,
+          payload: payload
+        })
+      }).then(function(response) {
+        if (!response.ok) {
+          throw new Error('HTTP Error ' + response.status + ' จากเซิร์ฟเวอร์');
+        }
+        return response.text();
+      }).then(function(rawText) {
+        var parsed;
+        try {
+          parsed = JSON.parse(rawText);
+        } catch (e) {
+          throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (ตรวจสอบสิทธิ์ Deploy Web App เป็น "ทุกคน / Anyone")');
+        }
+        if (parsed && parsed.__apiError) {
+          throw new Error(parsed.__apiError);
+        }
+        return parsed;
+      });
+    }
+
+    // ==========================================
+    // Population Lookup Logic (ฐานข้อมูลเจ้าบ้าน)
+    // ==========================================
+    var populationList = [];
+    var filteredPopIndices = [];
+    var popRenderLimit = 40;
+    var showAllPopRequested = false;
+    var selectedPopIndex = -1;
+    var popLoadedOnce = false;
+    var activePopSheetName = 'Population';
+    var popSearchTimer = null;
+
+    function loadPopulationList(showNotice) {
+      var badge = document.getElementById('popCountBadge');
+      var notice = document.getElementById('popStatusNotice');
+      badge.textContent = 'กำลังโหลดรายชื่อ...';
+
+      callAPI('getPopulationList').then(function(res) {
+        popLoadedOnce = true;
+        if (!res || res.status === 'missing_sheet') {
+          populationList = [];
+          badge.textContent = 'ยังไม่มีฐานข้อมูล';
+          notice.style.display = 'block';
+          notice.innerHTML = '<i class="bi bi-info-circle me-1"></i> ' +
+            escapeHtml((res && res.message) || 'ไม่พบชีต "Population" (หรือ "เจ้าบ้าน") — รัน setup() หรือนำเข้าไฟล์ Excel แล้วกดรีเฟรช หรือกรอกข้อมูลด้านล่างด้วยตนเองได้ทันที');
+          updatePopulationSummary();
+          document.getElementById('popResultsBox').style.display = 'none';
+          document.getElementById('popMatchSummary').textContent = '';
+          return;
+        }
+        if (res.status !== 'ok') {
+          badge.textContent = 'โหลดไม่สำเร็จ';
+          notice.style.display = 'block';
+          notice.textContent = res.message || 'ไม่สามารถโหลดรายชื่อเจ้าบ้านได้';
+          return;
+        }
+
+        notice.style.display = 'none';
+        activePopSheetName = res.sheetName || 'Population';
+        var rawRows = Array.isArray(res.rows) ? res.rows : [];
+        var list = [];
+        for (var i = 0; i < rawRows.length; i++) {
+          var r = rawRows[i];
+          var item = {
+            rowNum: r[0],
+            houseId: r[1] || '',
+            name: r[2] || '',
+            houseNo: r[3] || '',
+            moo: r[4] || '',
+            ban: r[5] || '',
+            tumboon: r[6] || '',
+            distric: r[7] || '',
+            province: r[8] || '',
+            status: r[9] || '',
+            refId: r[10] || '',
+            lat: r[11] || '',
+            lng: r[12] || ''
+          };
+          item.searchKey = buildPopSearchKey(item);
+          list.push(item);
+        }
+        populationList = list;
+        selectedPopIndex = -1;
+
+        var prevTumboon = document.getElementById('popTumboonFilter').value;
+        var prevBan = document.getElementById('popBanFilter').value;
+        populateTumboonFilter(prevTumboon);
+        populateBanFilter(prevBan);
+        updatePopulationSummary();
+        filterPopulationList(false);
+
+        if (showNotice) {
+          showToast('success', 'โหลดรายชื่อเจ้าบ้าน ' + formatNumber(populationList.length) + ' หลังแล้ว');
+        }
+      }).catch(function(err) {
+        badge.textContent = 'โหลดไม่สำเร็จ';
+        notice.style.display = 'block';
+        notice.textContent = getErrorMessage(err, 'เชื่อมต่อชีตเจ้าบ้านไม่สำเร็จ');
+      });
+    }
+
+    function updatePopulationSummary() {
+      var total = populationList.length;
+      var pinned = 0;
+      for (var i = 0; i < total; i++) {
+        if (populationList[i].status === 'ปักหมุดแล้ว') pinned++;
+      }
+      var pct = total > 0 ? Math.round((pinned / total) * 1000) / 10 : 0;
+
+      var badge = document.getElementById('popCountBadge');
+      var bar = document.getElementById('popProgressBar');
+      if (total > 0) {
+        badge.textContent = 'ปักแล้ว ' + formatNumber(pinned) + ' / ' + formatNumber(total);
+        bar.style.width = pct + '%';
+
+        var adminSum = document.getElementById('adminPopSummary');
+        if (adminSum) {
+          adminSum.textContent = 'เทียบฐานข้อมูลเจ้าบ้าน: ปักหมุดแล้ว ' + formatNumber(pinned) + ' จาก ' + formatNumber(total) + ' หลัง (' + pct + '%)';
+        }
+        var statsCard = document.getElementById('statsPopCard');
+        if (statsCard) {
+          statsCard.style.display = 'block';
+          document.getElementById('statsPopText').textContent = formatNumber(pinned) + ' / ' + formatNumber(total) + ' หลัง (' + pct + '%)';
+          document.getElementById('statsPopBar').style.width = pct + '%';
+        }
+      } else {
+        badge.textContent = '0 / 0 หลัง';
+        bar.style.width = '0%';
+        var noticeEl = document.getElementById('popStatusNotice');
+        if (noticeEl && popLoadedOnce && noticeEl.style.display === 'none') {
+          noticeEl.style.display = 'block';
+          noticeEl.innerHTML = '<i class="bi bi-info-circle me-1"></i> พบชีต <b>' + escapeHtml(activePopSheetName) + '</b> แล้ว แต่ยังไม่มีรายชื่อ กรุณาวางหรือนำเข้าข้อมูล (คอลัมน์ A–H) แล้วกดรีเฟรช';
+        }
+        var sumEl = document.getElementById('popMatchSummary');
+        if (sumEl) sumEl.textContent = '';
+        var boxEl = document.getElementById('popResultsBox');
+        if (boxEl) { boxEl.style.display = 'none'; boxEl.innerHTML = ''; }
+      }
+    }
+
+    function populateTumboonFilter(preserveVal) {
+      var sel = document.getElementById('popTumboonFilter');
+      var counts = {};
+      for (var i = 0; i < populationList.length; i++) {
+        var t = populationList[i].tumboon || 'ไม่ระบุ';
+        counts[t] = (counts[t] || 0) + 1;
+      }
+      var names = Object.keys(counts).sort();
+      var html = '<option value="">ทุกตำบล (' + formatNumber(populationList.length) + ')</option>';
+      for (var j = 0; j < names.length; j++) {
+        var nm = names[j];
+        html += '<option value="' + escapeHtml(nm) + '">ต.' + escapeHtml(nm) + ' (' + formatNumber(counts[nm]) + ')</option>';
+      }
+      sel.innerHTML = html;
+      if (preserveVal && counts[preserveVal] !== undefined) {
+        sel.value = preserveVal;
+      }
+    }
+
+    function getBanFilterKey(item) {
+      return (item.tumboon || '') + '||' + (item.moo || '') + '||' + (item.ban || '');
+    }
+
+    function populateBanFilter(preserveVal) {
+      var selTumboon = document.getElementById('popTumboonFilter').value;
+      var selBan = document.getElementById('popBanFilter');
+      var onlyUnpinned = document.getElementById('popOnlyUnpinned').checked;
+      var map = {};
+
+      for (var i = 0; i < populationList.length; i++) {
+        var it = populationList[i];
+        var t = it.tumboon || 'ไม่ระบุ';
+        if (selTumboon && t !== selTumboon) continue;
+        var key = getBanFilterKey(it);
+        if (!map[key]) {
+          map[key] = {
+            key: key,
+            moo: it.moo,
+            mooNum: parseInt(it.moo, 10) || 999,
+            ban: it.ban || 'ไม่ระบุ',
+            tumboon: it.tumboon,
+            total: 0,
+            remain: 0
+          };
+        }
+        map[key].total++;
+        if (it.status !== 'ปักหมุดแล้ว') map[key].remain++;
+      }
+
+      var keys = Object.keys(map).sort(function(a, b) {
+        var va = map[a], vb = map[b];
+        if (!selTumboon && va.tumboon !== vb.tumboon) {
+          return va.tumboon < vb.tumboon ? -1 : 1;
+        }
+        if (va.mooNum !== vb.mooNum) return va.mooNum - vb.mooNum;
+        return va.ban < vb.ban ? -1 : 1;
+      });
+
+      var html = '<option value="">ทุกหมู่บ้าน (' + keys.length + ' หมู่)</option>';
+      for (var j = 0; j < keys.length; j++) {
+        var v = map[keys[j]];
+        var label = (v.moo ? ('ม.' + v.moo + ' ') : '') + v.ban;
+        if (!selTumboon && v.tumboon) label += ' (' + v.tumboon + ')';
+        var countLabel = onlyUnpinned ? ('เหลือ ' + v.remain) : (v.total + ' หลัง');
+        html += '<option value="' + escapeHtml(v.key) + '">' + escapeHtml(label) + ' [' + countLabel + ']</option>';
+      }
+      selBan.innerHTML = html;
+      if (preserveVal && map[preserveVal]) {
+        selBan.value = preserveVal;
+      }
+    }
+
+    function onTumboonChange() {
+      populateBanFilter('');
+      filterPopulationList(true);
+    }
+
+    function onUnpinnedToggle() {
+      var prevBan = document.getElementById('popBanFilter').value;
+      populateBanFilter(prevBan);
+      filterPopulationList(true);
+    }
+
+    function onPopSearchInput() {
+      var val = document.getElementById('popSearchInput').value;
+      document.getElementById('btnClearPopSearch').style.display = val ? 'inline-block' : 'none';
+      if (popSearchTimer) clearTimeout(popSearchTimer);
+      popSearchTimer = setTimeout(function() {
+        filterPopulationList(true);
+      }, 120);
+    }
+
+    function clearPopSearch() {
+      document.getElementById('popSearchInput').value = '';
+      document.getElementById('btnClearPopSearch').style.display = 'none';
+      filterPopulationList(true);
+    }
+
+    function requestShowAllPop() {
+      showAllPopRequested = true;
+      popRenderLimit = 40;
+      renderPopulationResults();
+    }
+
+    function loadMorePopResults() {
+      popRenderLimit += 40;
+      renderPopulationResults();
+    }
+
+    function filterPopulationList(resetLimit) {
+      if (resetLimit) popRenderLimit = 40;
+      if (populationList.length === 0) return;
+
+      var tumboonVal = document.getElementById('popTumboonFilter').value;
+      var banVal = document.getElementById('popBanFilter').value;
+      var onlyUnpinned = document.getElementById('popOnlyUnpinned').checked;
+      var rawQuery = document.getElementById('popSearchInput').value.toLowerCase().replace(/\s+/g, ' ').trim();
+      var tokens = rawQuery ? rawQuery.split(' ') : [];
+
+      var matches = [];
+      for (var i = 0; i < populationList.length; i++) {
+        var it = populationList[i];
+        if (onlyUnpinned && it.status === 'ปักหมุดแล้ว') continue;
+        if (tumboonVal && (it.tumboon || 'ไม่ระบุ') !== tumboonVal) continue;
+        if (banVal && getBanFilterKey(it) !== banVal) continue;
+
+        if (tokens.length > 0) {
+          var ok = true;
+          for (var k = 0; k < tokens.length; k++) {
+            var tk = tokens[k];
+            var tkNoDash = tk.replace(/-/g, '');
+            if (it.searchKey.indexOf(tk) === -1 && (!tkNoDash || it.searchKey.indexOf(tkNoDash) === -1)) {
+              ok = false;
+              break;
+            }
+          }
+          if (!ok) continue;
+        }
+        matches.push(i);
+      }
+
+      filteredPopIndices = matches;
+      renderPopulationResults();
+    }
+
+    function renderPopulationResults() {
+      var box = document.getElementById('popResultsBox');
+      var sumEl = document.getElementById('popMatchSummary');
+      var totalMatch = filteredPopIndices.length;
+
+      var hasFilter = Boolean(
+        document.getElementById('popTumboonFilter').value ||
+        document.getElementById('popBanFilter').value ||
+        document.getElementById('popSearchInput').value.trim()
+      );
+
+      if (!hasFilter && !showAllPopRequested) {
+        sumEl.innerHTML = 'พร้อมค้นหา ' + formatNumber(totalMatch) + ' หลัง ' +
+          '<button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none ms-1" onclick="requestShowAllPop()">ดูรายชื่อ</button>';
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      sumEl.textContent = 'พบ ' + formatNumber(totalMatch) + ' รายการ';
+      box.style.display = 'block';
+
+      if (totalMatch === 0) {
+        box.innerHTML = '<div class="text-center text-muted small py-3">ไม่พบรายชื่อที่ตรงกับเงื่อนไข (สามารถกรอกเพิ่มใหม่ในฟอร์มด้านล่างได้)</div>';
+        return;
+      }
+
+      var limit = Math.min(totalMatch, popRenderLimit);
+      var html = '';
+      for (var i = 0; i < limit; i++) {
+        var idx = filteredPopIndices[i];
+        var it = populationList[idx];
+        var isPinned = (it.status === 'ปักหมุดแล้ว');
+        var needsName = (it.name.indexOf('[ตรวจสอบชื่อ') === 0);
+        var isSelected = (idx === selectedPopIndex);
+
+        var badgeHtml = isPinned
+          ? '<span class="badge bg-success-subtle text-success border border-success-subtle flex-shrink-0">ปักหมุดแล้ว</span>'
+          : (needsName
+              ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle flex-shrink-0">แก้ชื่อ</span>'
+              : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle flex-shrink-0">ยังไม่ปัก</span>');
+
+        var addrShort = (it.moo ? ('ม.' + it.moo + ' ') : '') +
+          (it.ban ? ('บ้าน' + it.ban + ' ') : '') +
+          (it.tumboon ? ('ต.' + it.tumboon) : '');
+
+        html +=
+          '<button type="button" class="pop-item' + (isSelected ? ' selected' : '') + '" data-pop-idx="' + idx + '">' +
+            '<div style="min-width:0;">' +
+              '<div class="pop-item-title">บ้านเลขที่ ' + escapeHtml(it.houseNo || '-') + ' — ' + escapeHtml(it.name || '-') + '</div>' +
+              '<div class="pop-item-sub">' + escapeHtml(addrShort) + (it.houseId ? (' • ' + escapeHtml(it.houseId)) : '') + '</div>' +
+            '</div>' +
+            badgeHtml +
+          '</button>';
+      }
+
+      if (totalMatch > limit) {
+        var remaining = totalMatch - limit;
+        html +=
+          '<div class="p-2 text-center bg-light">' +
+            '<button type="button" class="btn btn-sm btn-outline-primary w-100" style="border-radius:8px;" onclick="loadMorePopResults()">' +
+              'แสดงเพิ่ม (เหลืออีก ' + formatNumber(remaining) + ' รายการ)' +
+            '</button>' +
+          '</div>';
+      }
+
+      box.innerHTML = html;
+    }
+
+    function selectPopulationItem(idx) {
+      var it = populationList[idx];
+      if (!it) return;
+      selectedPopIndex = idx;
+
+      var split = splitThaiName(it.name);
+      var addrExtra = formatAddressExtra(it.moo, it.ban, it.tumboon, it.distric, it.province);
+
+      document.getElementById('selectedPopRow').value = String(it.rowNum);
+      document.getElementById('firstName').value = split.firstName;
+      document.getElementById('lastName').value = split.lastName;
+      document.getElementById('houseNo').value = it.houseNo || '';
+      document.getElementById('houseIdInput').value = it.houseId || '';
+      document.getElementById('addressExtra').value = addrExtra;
+
+      var banner = document.getElementById('selectedPopBanner');
+      var textEl = document.getElementById('selectedPopText');
+      var oldPinBtn = document.getElementById('btnViewOldPin');
+      var isPinned = (it.status === 'ปักหมุดแล้ว');
+      var hasOldCoords = isFinite(parseFloat(it.lat)) && isFinite(parseFloat(it.lng));
+
+      banner.style.display = 'block';
+      banner.classList.toggle('is-repin', isPinned);
+
+      var infoHtml =
+        '<div class="fw-semibold ' + (isPinned ? 'text-warning-emphasis' : 'text-success') + '">' +
+          (isPinned
+            ? '<i class="bi bi-exclamation-circle-fill me-1"></i> บ้านนี้เคยปักหมุดแล้ว' + (it.refId ? (' (' + escapeHtml(it.refId) + ')') : '')
+            : '<i class="bi bi-check-circle-fill me-1"></i> เลือกข้อมูลจากทะเบียนแล้ว') +
+        '</div>' +
+        '<div class="text-dark">บ้านเลขที่ <b>' + escapeHtml(it.houseNo) + '</b> — ' + escapeHtml(it.name) + '</div>' +
+        '<div class="text-muted" style="font-size:0.78rem;">' + escapeHtml(addrExtra) + (it.houseId ? (' | รหัส: ' + escapeHtml(it.houseId)) : '') + '</div>';
+
+      textEl.innerHTML = infoHtml;
+      oldPinBtn.style.display = hasOldCoords ? 'inline-block' : 'none';
+
+      var curLat = document.getElementById('userLat').value.trim();
+      var curLng = document.getElementById('userLng').value.trim();
+      if (curLat && curLng && formMapCtrl && formMapCtrl.pinState) {
+        formMapCtrl.setPin({
+          lat: parseFloat(curLat),
+          lng: parseFloat(curLng),
+          color: '#ef4444',
+          label: it.houseNo || 'จุดบ้าน',
+          iconClass: 'bi-house-fill',
+          draggable: true,
+          onDragEnd: function(newLat, newLng) {
+            setPinLocation(newLat, newLng, 'ลากหมุดปรับตำแหน่ง', null, false);
+          }
+        });
+      }
+
+      document.getElementById('popResultsBox').style.display = 'none';
+
+      if (split.needsNameEdit) {
+        showToast('warning', 'กรุณากรอกชื่อ-นามสกุลจริงของเจ้าบ้านหลังนี้ก่อนบันทึก');
+        document.getElementById('firstName').focus();
+      } else {
+        showToast('success', 'ดึงข้อมูลบ้านเลขที่ ' + it.houseNo + ' แล้ว');
+      }
+    }
+
+    function viewSelectedOldPin() {
+      if (selectedPopIndex < 0 || !populationList[selectedPopIndex]) return;
+      var it = populationList[selectedPopIndex];
+      var lat = parseFloat(it.lat);
+      var lng = parseFloat(it.lng);
+      if (isFinite(lat) && isFinite(lng) && formMapCtrl) {
+        formMapCtrl.flyTo(lng, lat, 18);
+        setPinLocation(lat, lng, 'ตำแหน่งเดิมที่บันทึกไว้', null, true);
+      }
+    }
+
+    function clearSelectedPopulation(clearInputs) {
+      selectedPopIndex = -1;
+      document.getElementById('selectedPopRow').value = '';
+      document.getElementById('selectedPopBanner').style.display = 'none';
+      if (clearInputs) {
+        document.getElementById('firstName').value = '';
+        document.getElementById('lastName').value = '';
+        document.getElementById('houseNo').value = '';
+        document.getElementById('houseIdInput').value = '';
+        document.getElementById('addressExtra').value = '';
+      }
+      renderPopulationResults();
+    }
+
+    // ==========================================
+    // ค่าคงที่และการโหลดไลบรารีแผนที่แบบมีสำรอง
+    // ==========================================
+    var DEFAULT_CENTER = [104.0152, 17.9863]; // อ.บึงโขงหลง จ.บึงกาฬ [lng, lat]
+    var OPENFREEMAP_3D_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+
+    var STATUS_META = {
+      'Pending':     { label: 'รอตรวจสอบ',         color: '#f59e0b', badge: 'bg-warning text-dark' },
+      'In Progress': { label: 'ยืนยันพิกัดแล้ว',   color: '#0ea5e9', badge: 'bg-info text-dark' },
+      'Completed':   { label: 'สำรวจครบถ้วน',      color: '#16a34a', badge: 'bg-success' },
+      'Cancelled':   { label: 'บ้านร้าง / ยกเลิก', color: '#dc2626', badge: 'bg-danger' }
+    };
+
+    function ensureStylesheet(url, id) {
+      if (id && document.getElementById(id)) return;
+      var link = document.createElement('link');
+      if (id) link.id = id;
+      link.rel = 'stylesheet';
+      link.href = url;
+      document.head.appendChild(link);
+    }
+
+    function loadScriptOnce(url, timeoutMs) {
+      return new Promise(function(resolve, reject) {
+        var s = document.createElement('script');
+        var done = false;
+        var timer = setTimeout(function() {
+          if (!done) {
+            done = true;
+            if (s.parentNode) s.parentNode.removeChild(s);
+            reject(new Error('หมดเวลาโหลดไฟล์จาก ' + url));
+          }
+        }, timeoutMs || 10000);
+
+        s.src = url;
+        s.async = true;
+        s.onload = function() {
+          if (!done) {
+            done = true;
+            clearTimeout(timer);
+            resolve();
+          }
+        };
+        s.onerror = function() {
+          if (!done) {
+            done = true;
+            clearTimeout(timer);
+            if (s.parentNode) s.parentNode.removeChild(s);
+            reject(new Error('โหลดไฟล์ไม่สำเร็จจาก ' + url));
+          }
+        };
+        document.head.appendChild(s);
+      });
+    }
+
+    function tryScriptsSequential(urls, checkFn, timeoutMs) {
+      var idx = 0;
+      function next(lastErr) {
+        if (checkFn()) return Promise.resolve();
+        if (idx >= urls.length) {
+          return Promise.reject(lastErr || new Error('ไม่สามารถโหลดไฟล์แผนที่ได้'));
+        }
+        var url = urls[idx++];
+        return loadScriptOnce(url, timeoutMs)
+          .then(function() {
+            if (checkFn()) return Promise.resolve();
+            return next(new Error('โหลดแล้วแต่ใช้งานไม่ได้: ' + url));
+          })
+          .catch(function(err) {
+            return next(err);
+          });
+      }
+      return next(null);
+    }
+
+    var leafletPromise = null;
+    function ensureLeafletLoaded() {
+      if (typeof window.L !== 'undefined' && typeof window.L.map === 'function') {
+        return Promise.resolve();
+      }
+      if (leafletPromise) return leafletPromise;
+
+      ensureStylesheet('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css', 'leaflet-css-fb');
+      leafletPromise = tryScriptsSequential([
+        'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+      ], function() {
+        return typeof window.L !== 'undefined' && typeof window.L.map === 'function';
+      }, 9000).catch(function(err) {
+        leafletPromise = null;
+        throw err;
+      });
+      return leafletPromise;
+    }
+
+    var mapLibrePromise = null;
+    function ensureMapLibreLoaded() {
+      if (typeof window.maplibregl !== 'undefined' && typeof window.maplibregl.Map === 'function') {
+        return Promise.resolve();
+      }
+      if (mapLibrePromise) return mapLibrePromise;
+
+      ensureStylesheet('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css', 'maplibre-css');
+      mapLibrePromise = tryScriptsSequential([
+        'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js',
+        'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
+      ], function() {
+        return typeof window.maplibregl !== 'undefined' && typeof window.maplibregl.Map === 'function';
+      }, 12000).catch(function(err) {
+        mapLibrePromise = null;
+        throw err;
+      });
+      return mapLibrePromise;
+    }
+
+    function checkWebGLAndWorker() {
+      return new Promise(function(resolve) {
+        try {
+          var c = document.createElement('canvas');
+          var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+          if (!gl) {
+            resolve({ ok: false, reason: 'อุปกรณ์/เบราว์เซอร์ไม่รองรับ WebGL' });
+            return;
+          }
+        } catch (e) {
+          resolve({ ok: false, reason: 'ถูกจำกัดสิทธิ์ WebGL' });
+          return;
+        }
+        if (typeof Worker === 'undefined') {
+          resolve({ ok: false, reason: 'ไม่รองรับ Web Worker' });
+          return;
+        }
+
+        var settled = false;
+        var blobUrl = '';
+        var worker = null;
+        function finish(res) {
+          if (settled) return;
+          settled = true;
+          if (worker) { try { worker.terminate(); } catch (e) {} }
+          if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} }
+          resolve(res);
+        }
+
+        var timer = setTimeout(function() {
+          finish({ ok: false, reason: 'เบราว์เซอร์จำกัด Web Worker' });
+        }, 1200);
+
+        try {
+          var blob = new Blob(['self.postMessage("ok");'], { type: 'application/javascript' });
+          blobUrl = URL.createObjectURL(blob);
+          worker = new Worker(blobUrl);
+          worker.onmessage = function() { clearTimeout(timer); finish({ ok: true, reason: '' }); };
+          worker.onerror = function() { clearTimeout(timer); finish({ ok: false, reason: 'เบราว์เซอร์บล็อก Web Worker' }); };
+        } catch (e) {
+          clearTimeout(timer);
+          finish({ ok: false, reason: 'ไม่สามารถสร้าง Web Worker ได้' });
+        }
+      });
+    }
+
+    // ==========================================
+    // Pin & Geometry Helpers
+    // ==========================================
+    function buildPinInnerHtml(color, labelText, iconClass) {
+      var lblHtml = labelText ? ('<div class="house-pin-label">' + escapeHtml(labelText) + '</div>') : '';
+      return (
+        '<div class="house-pin-root">' +
+          '<div class="house-pin-inner">' +
+            lblHtml +
+            '<div class="house-pin-head" style="background-color:' + escapeHtml(color) + ';">' +
+              '<i class="bi ' + escapeHtml(iconClass || 'bi-house-fill') + '"></i>' +
+            '</div>' +
+            '<div class="house-pin-stem"></div>' +
+            '<div class="house-pin-shadow"></div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function buildPinElement(color, labelText, iconClass) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = buildPinInnerHtml(color, labelText, iconClass);
+      return wrap.firstChild;
+    }
+
+    function buildLeafletPinIcon(color, labelText, iconClass) {
+      return L.divIcon({
+        className: 'leaflet-custom-pin',
+        html: '<div class="leaflet-pin-anchor">' + buildPinInnerHtml(color, labelText, iconClass) + '</div>',
+        iconSize: [0, 0],
+        iconAnchor: [0, 0]
+      });
+    }
+
+    var GPS_DOT_HTML =
+      '<div class="gps-dot-inner">' +
+        '<div class="gps-dot-pulse"></div>' +
+        '<div class="gps-dot-core"></div>' +
+      '</div>';
+
+    function buildGpsDotElement() {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = GPS_DOT_HTML;
+      return wrap.firstChild;
+    }
+
+    function createGeoJSONCircle(lng, lat, radiusMeters) {
+      var points = 48;
+      var cosLat = Math.max(Math.cos((lat * Math.PI) / 180), 0.0001);
+      var dx = radiusMeters / (111320 * cosLat);
+      var dy = radiusMeters / 110540;
+      var coords = [];
+      for (var i = 0; i < points; i++) {
+        var theta = (i / points) * (2 * Math.PI);
+        coords.push([lng + dx * Math.cos(theta), lat + dy * Math.sin(theta)]);
+      }
+      coords.push(coords[0]);
+      return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] } };
+    }
+
+    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+      var R = 6371000;
+      var dLat = ((lat2 - lat1) * Math.PI) / 180;
+      var dLng = ((lng2 - lng1) * Math.PI) / 180;
+      var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // ==========================================
+    // Hybrid Map Controller (เริ่มด้วย Leaflet ทันที + โหลด MapLibre 3D เมื่อสั่ง)
+    // ==========================================
+    function getMapLibreStyle(styleKey) {
+      if (styleKey === 'osm') {
+        return {
+          version: 8,
+          sources: {
+            osm: {
+              type: 'raster',
+              tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+              tileSize: 256,
+              maxzoom: 19
+            }
+          },
+          layers: [{ id: 'osm-layer', type: 'raster', source: 'osm' }]
+        };
+      }
+      if (styleKey === 'vector3d') {
+        return OPENFREEMAP_3D_STYLE;
+      }
+      return {
+        version: 8,
+        sources: {
+          esri: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            maxzoom: 18
+          },
+          labels: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            maxzoom: 16
+          }
+        },
+        layers: [
+          { id: 'esri-layer', type: 'raster', source: 'esri' },
+          { id: 'labels-layer', type: 'raster', source: 'labels', paint: { 'raster-opacity': 0.92 } }
+        ]
+      };
+    }
+
+    function createHybridMapController(containerId, wrapperId, initialZoom, isFormMap) {
+      var hostEl = document.getElementById(containerId);
+      var wrapper = document.getElementById(wrapperId);
+      var hintEl = wrapper.querySelector('[data-role="hint"]');
+      var badgeEl = wrapper.querySelector('[data-role="engine-badge"]');
+
+      var watchdog = null;
+      var switching = false;
+      var tileFailoverCount = 0;
+
+      var lfBaseLayer = null;
+      var lfPin = null;
+      var lfGps = null;
+      var lfAccCircle = null;
+      var lfTrail = null;
+      var lfMarkersLayer = null;
+
+      var mlPin = null;
+      var mlGps = null;
+      var mlMarkers = [];
+
+      var ctrl = {
+        engine: null,
+        map: null,
+        center: [DEFAULT_CENTER[0], DEFAULT_CENTER[1]],
+        zoom: initialZoom,
+        bearing: 0,
+        baseStyle: 'satellite',
+        is3D: false,
+        clickHandler: null,
+        pinState: null,
+        gpsState: null,
+        accState: null,
+        trailCoords: [],
+        markerItems: [],
+        pendingFit: null,
+
+        applyLeafletTransform: function() {
+          if (ctrl.engine === 'leaflet' && ctrl.is3D) {
+            hostEl.style.transform = 'rotateX(46deg) rotateZ(' + ctrl.bearing + 'deg) scale(1.52)';
+          } else {
+            hostEl.style.transform = '';
+          }
+        },
+
+        syncToolbar: function() {
+          wrapper.setAttribute('data-engine', ctrl.engine || 'loading');
+          wrapper.classList.toggle('is-3d', ctrl.is3D);
+
+          var dimBtns = wrapper.querySelectorAll('[data-action="dim"]');
+          for (var i = 0; i < dimBtns.length; i++) {
+            var b = dimBtns[i];
+            b.classList.remove('active', 'active-3d');
+            var val = b.getAttribute('data-val');
+            if (val === '3d' && ctrl.is3D) b.classList.add('active-3d');
+            if (val === '2d' && !ctrl.is3D) b.classList.add('active');
+          }
+
+          var styleBtns = wrapper.querySelectorAll('[data-action="style"]');
+          for (var j = 0; j < styleBtns.length; j++) {
+            var sb = styleBtns[j];
+            sb.classList.toggle('active', sb.getAttribute('data-val') === ctrl.baseStyle);
+          }
+
+          if (hintEl) {
+            if (ctrl.engine === 'maplibre') {
+              hintEl.innerHTML = '<i class="bi bi-arrows-move"></i> ลาก 2 นิ้วเพื่อเอียง หรือใช้ปุ่ม ↺ ↻ หมุน';
+            } else if (isFormMap) {
+              hintEl.innerHTML = '<i class="bi bi-info-circle"></i> มุมมอง 3D (สลับเป็น 2D ก่อนแตะปักหมุดให้ตรงจุด)';
+            } else {
+              hintEl.innerHTML = '<i class="bi bi-info-circle"></i> มุมมองเอียง 3D — ใช้ปุ่ม ↺ ↻ เพื่อหมุนทิศ';
+            }
+          }
+
+          if (badgeEl) {
+            if (ctrl.engine === 'maplibre') {
+              badgeEl.innerHTML = '<i class="bi bi-box me-1"></i> โหมด: 3D GIS';
+              badgeEl.title = 'แตะเพื่อสลับกลับโหมดมาตรฐาน';
+            } else if (ctrl.engine === 'leaflet') {
+              badgeEl.innerHTML = '<i class="bi bi-layers me-1"></i> โหมด: มาตรฐาน';
+              badgeEl.title = 'แตะเพื่อลองเปิดโหมด 3D GIS (ภูมิประเทศ/อาคารนูน)';
+            }
+          }
+
+          ctrl.applyLeafletTransform();
+        },
+
+        destroyEngine: function() {
+          if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+          if (ctrl.map) {
+            try {
+              var c = ctrl.map.getCenter();
+              ctrl.center = [c.lng, c.lat];
+              ctrl.zoom = ctrl.map.getZoom();
+            } catch (e) {}
+
+            if (ctrl.engine === 'maplibre') {
+              if (mlPin) { mlPin.remove(); mlPin = null; }
+              if (mlGps) { mlGps.remove(); mlGps = null; }
+              for (var i = 0; i < mlMarkers.length; i++) mlMarkers[i].remove();
+              mlMarkers = [];
+            }
+            try { ctrl.map.remove(); } catch (e) {}
+          }
+
+          lfBaseLayer = null;
+          lfPin = null;
+          lfGps = null;
+          lfAccCircle = null;
+          lfTrail = null;
+          lfMarkersLayer = null;
+          ctrl.map = null;
+          ctrl.engine = null;
+          hostEl.style.transform = '';
+          delete hostEl._leaflet_id;
+          hostEl.className = 'map-canvas-host';
+          hostEl.innerHTML = '';
+        },
+
+        setLeafletLayer: function(styleKey) {
+          if (ctrl.engine !== 'leaflet' || !ctrl.map) return;
+          if (lfBaseLayer) {
+            ctrl.map.removeLayer(lfBaseLayer);
+            lfBaseLayer = null;
+          }
+
+          var primaryTile;
+          var group;
+          if (styleKey === 'osm') {
+            primaryTile = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+            group = primaryTile;
+          } else if (styleKey === 'carto') {
+            primaryTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 });
+            group = primaryTile;
+          } else {
+            primaryTile = L.tileLayer(
+              'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+              { maxZoom: 19, maxNativeZoom: 18 }
+            );
+            var labels = L.tileLayer(
+              'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+              { maxZoom: 19, maxNativeZoom: 16, opacity: 0.92 }
+            );
+            group = L.layerGroup([primaryTile, labels]);
+          }
+
+          var loaded = 0;
+          var errors = 0;
+          primaryTile.on('tileload', function() { loaded++; });
+          primaryTile.on('tileerror', function() {
+            errors++;
+            if (loaded === 0 && errors === 4 && tileFailoverCount < 2) {
+              tileFailoverCount++;
+              var nextStyle = (styleKey === 'satellite') ? 'osm' : ((styleKey === 'osm') ? 'carto' : 'satellite');
+              ctrl.baseStyle = (nextStyle === 'carto') ? 'osm' : nextStyle;
+              ctrl.setLeafletLayer(nextStyle);
+              ctrl.syncToolbar();
+              showToast('info', 'ภาพแผนที่หลักตอบสนองช้า สลับแหล่งแผนที่สำรองให้แล้ว');
+            }
+          });
+
+          lfBaseLayer = group.addTo(ctrl.map);
+        },
+
+        syncAllOverlays: function() {
+          if (ctrl.pinState) ctrl.setPin(ctrl.pinState);
+          if (ctrl.gpsState) ctrl.setGpsDot(ctrl.gpsState.lat, ctrl.gpsState.lng);
+          if (ctrl.accState) ctrl.setAccuracyCircle(ctrl.accState.lat, ctrl.accState.lng, ctrl.accState.radius);
+          if (ctrl.trailCoords.length > 0) ctrl.setWalkTrail(ctrl.trailCoords);
+          if (ctrl.markerItems.length > 0) ctrl.setMarkers(ctrl.markerItems);
+          if (ctrl.pendingFit) {
+            var pf = ctrl.pendingFit;
+            ctrl.pendingFit = null;
+            ctrl.fitBounds(pf.list, pf.maxZoom);
+          }
+        },
+
+        mountLeaflet: function() {
+          if (badgeEl) badgeEl.textContent = 'กำลังโหลดแผนที่...';
+          ensureLeafletLoaded().then(function() {
+            ctrl.destroyEngine();
+            if (ctrl.baseStyle === 'vector3d') ctrl.baseStyle = 'satellite';
+            tileFailoverCount = 0;
+
+            var lMap = L.map(hostEl, {
+              center: [ctrl.center[1], ctrl.center[0]],
+              zoom: Math.round(Math.min(Math.max(ctrl.zoom, 3), 18)),
+              zoomControl: false,
+              attributionControl: false
+            });
+
+            ctrl.engine = 'leaflet';
+            ctrl.map = lMap;
+            ctrl.setLeafletLayer(ctrl.baseStyle);
+            lfMarkersLayer = L.layerGroup().addTo(lMap);
+
+            lMap.on('click', function(e) {
+              if (ctrl.clickHandler) ctrl.clickHandler(e.latlng.lat, e.latlng.lng);
+            });
+
+            ctrl.syncToolbar();
+            ctrl.syncAllOverlays();
+            setTimeout(function() { ctrl.resize(); }, 200);
+            setTimeout(function() { ctrl.resize(); }, 600);
+          }).catch(function(err) {
+            ctrl.engine = null;
+            if (badgeEl) badgeEl.textContent = 'โหลดไม่สำเร็จ';
+            hostEl.innerHTML =
+              '<div class="map-error-box">' +
+                '<i class="bi bi-wifi-off fs-2 text-danger mb-2"></i>' +
+                '<div class="fw-semibold mb-1">โหลดไลบรารีแผนที่ไม่สำเร็จ</div>' +
+                '<div class="small text-muted mb-2">' + escapeHtml(getErrorMessage(err, 'ตรวจสอบอินเทอร์เน็ตหรือ Firewall')) + '</div>' +
+                '<button type="button" class="btn btn-sm btn-primary" onclick="retryAllMaps()">ลองโหลดใหม่</button>' +
+              '</div>';
+          });
+        },
+
+        applyMapLibre3D: function() {
+          var m = ctrl.map;
+          if (ctrl.engine !== 'maplibre' || !m || !m.isStyleLoaded()) return;
+
+          if (ctrl.is3D) {
+            if (!m.getSource('aws-dem')) {
+              try {
+                m.addSource('aws-dem', {
+                  type: 'raster-dem',
+                  tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+                  encoding: 'terrarium',
+                  tileSize: 256,
+                  maxzoom: 14
+                });
+              } catch (e) {}
+            }
+            try { m.setTerrain({ source: 'aws-dem', exaggeration: 1.8 }); } catch (e) {}
+          } else {
+            try { if (m.getTerrain()) m.setTerrain(null); } catch (e) {}
+          }
+
+          var styleObj = m.getStyle();
+          var layers = (styleObj && styleObj.layers) ? styleObj.layers : [];
+          for (var i = 0; i < layers.length; i++) {
+            if (layers[i].type === 'fill-extrusion') {
+              m.setLayoutProperty(layers[i].id, 'visibility', ctrl.is3D ? 'visible' : 'none');
+            }
+          }
+        },
+
+        ensureMapLibreWalkLayers: function() {
+          var m = ctrl.map;
+          if (ctrl.engine !== 'maplibre' || !m || !m.isStyleLoaded()) return;
+
+          if (!m.getSource('gps-accuracy-src')) {
+            m.addSource('gps-accuracy-src', {
+              type: 'geojson',
+              data: { type: 'FeatureCollection', features: [] }
+            });
+            m.addLayer({
+              id: 'gps-accuracy-fill',
+              type: 'fill',
+              source: 'gps-accuracy-src',
+              paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.16 }
+            });
+            m.addLayer({
+              id: 'gps-accuracy-line',
+              type: 'line',
+              source: 'gps-accuracy-src',
+              paint: { 'line-color': '#2563eb', 'line-width': 1.5, 'line-opacity': 0.55 }
+            });
+          }
+
+          if (!m.getSource('walk-trail-src')) {
+            m.addSource('walk-trail-src', {
+              type: 'geojson',
+              data: { type: 'Feature', geometry: { type: 'LineString', coordinates: ctrl.trailCoords } }
+            });
+            m.addLayer({
+              id: 'walk-trail-line',
+              type: 'line',
+              source: 'walk-trail-src',
+              layout: { 'line-join': 'round', 'line-cap': 'round' },
+              paint: { 'line-color': '#0ea5e9', 'line-width': 4, 'line-dasharray': [2, 1.5] }
+            });
+          }
+
+          if (ctrl.accState) {
+            ctrl.setAccuracyCircle(ctrl.accState.lat, ctrl.accState.lng, ctrl.accState.radius);
+          }
+          ctrl.setWalkTrail(ctrl.trailCoords);
+        },
+
+        tryEnableMapLibre: function(targetStyle) {
+          if (switching) return;
+          switching = true;
+          var prevStyle = ctrl.baseStyle;
+          if (badgeEl) badgeEl.textContent = 'กำลังเปิด 3D GIS...';
+
+          checkWebGLAndWorker().then(function(check) {
+            if (!check.ok) throw new Error(check.reason);
+            return ensureMapLibreLoaded();
+          }).then(function() {
+            ctrl.baseStyle = targetStyle || prevStyle;
+            ctrl.is3D = true;
+            ctrl.destroyEngine();
+
+            var anyLoaded = false;
+            var fallbackDone = false;
+            function revertToLeaflet(reason) {
+              if (fallbackDone || ctrl.engine !== 'maplibre') return;
+              fallbackDone = true;
+              ctrl.baseStyle = (prevStyle === 'vector3d') ? 'satellite' : prevStyle;
+              ctrl.is3D = true;
+              ctrl.mountLeaflet();
+              showToast('info', reason + ' — ใช้มุมมอง 3D โหมดมาตรฐานแทน');
+            }
+
+            var m;
+            try {
+              m = new maplibregl.Map({
+                container: hostEl,
+                style: getMapLibreStyle(ctrl.baseStyle),
+                center: ctrl.center,
+                zoom: Math.min(Math.max(ctrl.zoom, 2), 18),
+                pitch: 60,
+                bearing: ctrl.bearing || -20,
+                maxPitch: 75,
+                antialias: true,
+                attributionControl: false
+              });
+            } catch (e) {
+              revertToLeaflet('เปิด WebGL ไม่สำเร็จ');
+              return;
+            }
+
+            ctrl.engine = 'maplibre';
+            ctrl.map = m;
+            ctrl.syncToolbar();
+
+            m.on('style.load', function() {
+              if (ctrl.map !== m) return;
+              ctrl.applyMapLibre3D();
+              ctrl.ensureMapLibreWalkLayers();
+            });
+
+            m.on('sourcedata', function(e) {
+              if (ctrl.map !== m) return;
+              if (e && e.sourceId && e.sourceId !== 'aws-dem' && e.tile && e.tile.state === 'loaded') {
+                anyLoaded = true;
+                if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+              }
+            });
+
+            m.once('load', function() {
+              if (ctrl.map !== m) return;
+              anyLoaded = true;
+              if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+              m.resize();
+            });
+
+            m.on('click', function(e) {
+              if (ctrl.clickHandler) ctrl.clickHandler(e.lngLat.lat, e.lngLat.lng);
+            });
+
+            m.on('error', function(e) {
+              if (ctrl.map !== m) return;
+              var msg = (e && e.error && e.error.message) ? String(e.error.message) : '';
+              if (ctrl.baseStyle === 'vector3d' && !m.isStyleLoaded()) {
+                ctrl.baseStyle = 'satellite';
+                ctrl.syncToolbar();
+                m.setStyle(getMapLibreStyle('satellite'));
+                showToast('warning', 'โหลดอาคาร 3D ไม่สำเร็จ แสดงดาวเทียม 3D แทน');
+                return;
+              }
+              if (!anyLoaded && /(webgl|worker|security|csp|not supported|context)/i.test(msg)) {
+                revertToLeaflet('เบราว์เซอร์ไม่รองรับโหมด 3D GIS');
+              }
+            });
+
+            watchdog = setTimeout(function() {
+              if (!anyLoaded && ctrl.engine === 'maplibre' && ctrl.map === m) {
+                revertToLeaflet('โหลด 3D GIS ช้าเกินกำหนด');
+              }
+            }, 7000);
+
+            ctrl.syncAllOverlays();
+            setTimeout(function() { ctrl.resize(); }, 250);
+          }).catch(function(err) {
+            ctrl.is3D = true;
+            ctrl.syncToolbar();
+            showToast('info', getErrorMessage(err, 'เปิด 3D GIS ไม่ได้') + ' — ใช้มุมเอียง 3D โหมดมาตรฐานแทน');
+          }).then(function() {
+            switching = false;
+          });
+        },
+
+        toggleEngine: function() {
+          if (ctrl.engine === 'maplibre') {
+            if (ctrl.baseStyle === 'vector3d') ctrl.baseStyle = 'satellite';
+            ctrl.mountLeaflet();
+            showToast('info', 'สลับกลับโหมดมาตรฐานแล้ว');
+          } else {
+            ctrl.tryEnableMapLibre(ctrl.baseStyle);
+          }
+        },
+
+        setBasemap: function(styleKey) {
+          if (styleKey === 'vector3d') {
+            if (ctrl.engine === 'maplibre' && ctrl.map) {
+              ctrl.baseStyle = 'vector3d';
+              ctrl.is3D = true;
+              ctrl.syncToolbar();
+              ctrl.map.setStyle(getMapLibreStyle('vector3d'));
+              ctrl.map.easeTo({ pitch: 60, duration: 500 });
+            } else {
+              ctrl.tryEnableMapLibre('vector3d');
+            }
+            return;
+          }
+          ctrl.baseStyle = styleKey;
+          tileFailoverCount = 0;
+          if (ctrl.engine === 'leaflet' && ctrl.map) {
+            ctrl.setLeafletLayer(styleKey);
+          } else if (ctrl.engine === 'maplibre' && ctrl.map) {
+            ctrl.map.setStyle(getMapLibreStyle(styleKey));
+          }
+          ctrl.syncToolbar();
+        },
+
+        set3D: function(enable) {
+          ctrl.is3D = Boolean(enable);
+          if (!ctrl.is3D) ctrl.bearing = 0;
+          ctrl.syncToolbar();
+
+          if (ctrl.engine === 'maplibre' && ctrl.map) {
+            ctrl.applyMapLibre3D();
+            ctrl.map.easeTo({
+              pitch: ctrl.is3D ? 60 : 0,
+              bearing: ctrl.is3D ? (ctrl.bearing || -20) : 0,
+              duration: 550
+            });
+          } else if (ctrl.engine === 'leaflet' && ctrl.map) {
+            setTimeout(function() { ctrl.resize(); }, 460);
+          }
+        },
+
+        rotate3D: function(delta) {
+          if (!ctrl.is3D) ctrl.is3D = true;
+          ctrl.bearing = (ctrl.bearing + delta) % 360;
+          if (ctrl.engine === 'maplibre' && ctrl.map) {
+            ctrl.map.easeTo({ bearing: ctrl.bearing, pitch: 60, duration: 350 });
+          }
+          ctrl.syncToolbar();
+        },
+
+        resetBearing: function() {
+          ctrl.bearing = 0;
+          if (ctrl.engine === 'maplibre' && ctrl.map) {
+            ctrl.map.easeTo({ bearing: 0, duration: 350 });
+          }
+          ctrl.syncToolbar();
+        },
+
+        zoomIn: function() {
+          if (!ctrl.map) return;
+          if (ctrl.engine === 'leaflet') ctrl.map.zoomIn();
+          else ctrl.map.zoomIn({ duration: 250 });
+        },
+
+        zoomOut: function() {
+          if (!ctrl.map) return;
+          if (ctrl.engine === 'leaflet') ctrl.map.zoomOut();
+          else ctrl.map.zoomOut({ duration: 250 });
+        },
+
+        resize: function() {
+          if (!ctrl.map) return;
+          if (hostEl.clientWidth === 0 || hostEl.clientHeight === 0) return;
+          if (ctrl.engine === 'leaflet') ctrl.map.invalidateSize();
+          else if (ctrl.engine === 'maplibre') ctrl.map.resize();
+        },
+
+        getZoom: function() {
+          return ctrl.map ? ctrl.map.getZoom() : ctrl.zoom;
+        },
+
+        flyTo: function(lng, lat, zoom) {
+          var z = (zoom !== undefined) ? Math.min(zoom, 18) : ctrl.getZoom();
+          ctrl.center = [lng, lat];
+          ctrl.zoom = z;
+          if (!ctrl.map) return;
+          if (ctrl.engine === 'leaflet') {
+            ctrl.map.flyTo([lat, lng], Math.round(z), { duration: 0.65 });
+          } else {
+            ctrl.map.flyTo({ center: [lng, lat], zoom: z, duration: 650 });
+          }
+        },
+
+        easeTo: function(lng, lat, zoom) {
+          var z = (zoom !== undefined) ? Math.min(zoom, 18) : ctrl.getZoom();
+          ctrl.center = [lng, lat];
+          ctrl.zoom = z;
+          if (!ctrl.map) return;
+          if (ctrl.engine === 'leaflet') {
+            ctrl.map.setView([lat, lng], Math.round(z), { animate: true });
+          } else {
+            ctrl.map.easeTo({ center: [lng, lat], zoom: z, duration: 450 });
+          }
+        },
+
+        fitBounds: function(lngLatList, maxZoom) {
+          if (!lngLatList || lngLatList.length === 0) return;
+          var mz = Math.min(maxZoom || 16, 18);
+          if (!ctrl.map) {
+            ctrl.pendingFit = { list: lngLatList, maxZoom: mz };
+            return;
+          }
+          if (lngLatList.length === 1) {
+            ctrl.flyTo(lngLatList[0][0], lngLatList[0][1], Math.min(mz, 17));
+            return;
+          }
+          if (ctrl.engine === 'leaflet') {
+            var latLngs = [];
+            for (var i = 0; i < lngLatList.length; i++) {
+              latLngs.push([lngLatList[i][1], lngLatList[i][0]]);
+            }
+            ctrl.map.fitBounds(L.latLngBounds(latLngs), { padding: [45, 45], maxZoom: mz });
+          } else {
+            var bounds = new maplibregl.LngLatBounds();
+            for (var j = 0; j < lngLatList.length; j++) bounds.extend(lngLatList[j]);
+            ctrl.map.fitBounds(bounds, { padding: 45, maxZoom: mz, duration: 550 });
+          }
+        },
+
+        onClick: function(fn) {
+          ctrl.clickHandler = fn;
+        },
+
+        setPin: function(pin) {
+          ctrl.pinState = pin;
+          if (!ctrl.map) return;
+
+          if (!pin) {
+            if (lfPin) { lfPin.remove(); lfPin = null; }
+            if (mlPin) { mlPin.remove(); mlPin = null; }
+            return;
+          }
+
+          if (ctrl.engine === 'leaflet') {
+            if (!lfPin) {
+              lfPin = L.marker([pin.lat, pin.lng], {
+                icon: buildLeafletPinIcon(pin.color, pin.label, pin.iconClass),
+                draggable: Boolean(pin.draggable)
+              }).addTo(ctrl.map);
+              if (pin.draggable && pin.onDragEnd) {
+                lfPin.on('dragend', function() {
+                  var p = lfPin.getLatLng();
+                  pin.onDragEnd(p.lat, p.lng);
+                });
+              }
+            } else {
+              lfPin.setLatLng([pin.lat, pin.lng]);
+              lfPin.setIcon(buildLeafletPinIcon(pin.color, pin.label, pin.iconClass));
+            }
+          } else {
+            if (!mlPin) {
+              var el = buildPinElement(pin.color, pin.label, pin.iconClass);
+              if (pin.draggable) el.style.cursor = 'grab';
+              mlPin = new maplibregl.Marker({ element: el, draggable: Boolean(pin.draggable), anchor: 'bottom' })
+                .setLngLat([pin.lng, pin.lat])
+                .addTo(ctrl.map);
+              if (pin.draggable && pin.onDragEnd) {
+                mlPin.on('dragend', function() {
+                  var p = mlPin.getLngLat();
+                  pin.onDragEnd(p.lat, p.lng);
+                });
+              }
+            } else {
+              mlPin.setLngLat([pin.lng, pin.lat]);
+              var pinEl = mlPin.getElement();
+              var lblEl = pinEl ? pinEl.querySelector('.house-pin-label') : null;
+              if (lblEl) lblEl.textContent = pin.label || '';
+            }
+          }
+        },
+
+        setGpsDot: function(lat, lng) {
+          ctrl.gpsState = { lat: lat, lng: lng };
+          if (!ctrl.map) return;
+
+          if (ctrl.engine === 'leaflet') {
+            if (!lfGps) {
+              var icon = L.divIcon({
+                className: 'leaflet-custom-pin',
+                html: GPS_DOT_HTML,
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+              });
+              lfGps = L.marker([lat, lng], { icon: icon, interactive: false }).addTo(ctrl.map);
+            } else {
+              lfGps.setLatLng([lat, lng]);
+            }
+          } else {
+            if (!mlGps) {
+              mlGps = new maplibregl.Marker({ element: buildGpsDotElement(), anchor: 'center' })
+                .setLngLat([lng, lat])
+                .addTo(ctrl.map);
+            } else {
+              mlGps.setLngLat([lng, lat]);
+            }
+          }
+        },
+
+        setAccuracyCircle: function(lat, lng, radiusMeters) {
+          var r = Math.min(Math.max(radiusMeters || 5, 2), 300);
+          ctrl.accState = { lat: lat, lng: lng, radius: r };
+          if (!ctrl.map) return;
+
+          if (ctrl.engine === 'leaflet') {
+            if (!lfAccCircle) {
+              lfAccCircle = L.circle([lat, lng], {
+                radius: r,
+                color: '#2563eb',
+                weight: 1.5,
+                opacity: 0.55,
+                fillColor: '#3b82f6',
+                fillOpacity: 0.16,
+                interactive: false
+              }).addTo(ctrl.map);
+            } else {
+              lfAccCircle.setLatLng([lat, lng]).setRadius(r);
+            }
+          } else {
+            var src = ctrl.map.getSource('gps-accuracy-src');
+            if (src) src.setData(createGeoJSONCircle(lng, lat, r));
+          }
+        },
+
+        setWalkTrail: function(lngLatCoords) {
+          ctrl.trailCoords = lngLatCoords || [];
+          if (!ctrl.map) return;
+
+          if (ctrl.engine === 'leaflet') {
+            var latLngs = [];
+            for (var i = 0; i < ctrl.trailCoords.length; i++) {
+              latLngs.push([ctrl.trailCoords[i][1], ctrl.trailCoords[i][0]]);
+            }
+            if (!lfTrail) {
+              lfTrail = L.polyline(latLngs, {
+                color: '#0ea5e9',
+                weight: 4,
+                dashArray: '8, 6',
+                interactive: false
+              }).addTo(ctrl.map);
+            } else {
+              lfTrail.setLatLngs(latLngs);
+            }
+          } else {
+            var src = ctrl.map.getSource('walk-trail-src');
+            if (src) {
+              src.setData({
+                type: 'Feature',
+                geometry: { type: 'LineString', coordinates: ctrl.trailCoords }
+              });
+            }
+          }
+        },
+
+        setMarkers: function(items) {
+          ctrl.markerItems = items || [];
+          if (!ctrl.map) return;
+
+          if (ctrl.engine === 'leaflet' && lfMarkersLayer) {
+            lfMarkersLayer.clearLayers();
+            for (var i = 0; i < ctrl.markerItems.length; i++) {
+              var it = ctrl.markerItems[i];
+              L.marker([it.lat, it.lng], {
+                icon: buildLeafletPinIcon(it.color, it.label, it.iconClass)
+              }).bindPopup(it.popupHtml, { minWidth: 220, maxWidth: 270, offset: [0, -40] })
+                .addTo(lfMarkersLayer);
+            }
+          } else if (ctrl.engine === 'maplibre') {
+            for (var j = 0; j < mlMarkers.length; j++) mlMarkers[j].remove();
+            mlMarkers = [];
+            for (var k = 0; k < ctrl.markerItems.length; k++) {
+              var item = ctrl.markerItems[k];
+              var el = buildPinElement(item.color, item.label, item.iconClass);
+              var popup = new maplibregl.Popup({ offset: 34, maxWidth: '290px' }).setHTML(item.popupHtml);
+              var marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+                .setLngLat([item.lng, item.lat])
+                .setPopup(popup)
+                .addTo(ctrl.map);
+              mlMarkers.push(marker);
+            }
+          }
+        }
+      };
+
+      if (typeof ResizeObserver !== 'undefined') {
+        try {
+          var ro = new ResizeObserver(function() { ctrl.resize(); });
+          ro.observe(wrapper);
+        } catch (e) {}
+      }
+
+      ctrl.mountLeaflet();
+      return ctrl;
+    }
+
+    function retryAllMaps() {
+      if (formMapCtrl) formMapCtrl.mountLeaflet();
+      if (eventMapCtrl) eventMapCtrl.mountLeaflet();
+    }
+
+    // ==========================================
+    // State & Initialization
+    // ==========================================
+    var appInitialized = false;
+    var formMapCtrl = null;
+    var eventMapCtrl = null;
+    var rawMapData = [];
+
+    var pinModeUsed = '';
+    var lastPinnedAccuracy = '';
+    var watchId = null;
+    var liveGps = null;
+    var walkPathCoords = [];
+    var walkTotalMeters = 0;
+
+    var statusModal = null;
+    var statusChart = null;
+    var priorityChart = null;
+    var isLoggedIn = false;
+    var dashboardDataCache = {};
+
+    function onTabClick(target) {
+      setTimeout(function() {
+        if (target === '#user-form' && formMapCtrl) {
+          formMapCtrl.resize();
+        } else if (target === '#map-panel') {
+          initMapTab();
+        } else if (target === '#admin-panel') {
+          loadDashboard();
+        } else if (target === '#stats-panel') {
+          renderStats();
+        }
+      }, 220);
+    }
+
+    function initApp() {
+      if (appInitialized) return;
+      appInitialized = true;
+
+      checkApiConfiguration();
+
+      if (typeof window.bootstrap !== 'undefined') {
+        statusModal = new window.bootstrap.Modal(document.getElementById('statusModal'));
+      }
+
+      formMapCtrl = createHybridMapController('formMap', 'formMapWrapper', 13, true);
+      formMapCtrl.onClick(function(lat, lng) {
+        setPinLocation(lat, lng, 'แตะเลือกบนแผนที่', null, false);
+      });
+
+      document.getElementById('popResultsBox').addEventListener('click', function(e) {
+        var btn = e.target.closest('button[data-pop-idx]');
+        if (btn) {
+          var idx = parseInt(btn.getAttribute('data-pop-idx'), 10);
+          if (!isNaN(idx)) selectPopulationItem(idx);
+        }
+      });
+
+      document.getElementById('dashTable').addEventListener('click', function(e) {
+        var btn = e.target.closest('button[data-manage-id]');
+        if (btn) openStatusModal(btn.getAttribute('data-manage-id'));
+      });
+
+      document.getElementById('manualLat').addEventListener('paste', function(e) {
+        var clip = e.clipboardData || window.clipboardData;
+        var pasted = clip ? clip.getData('text') : '';
+        var parsed = parseCoordString(pasted);
+        if (parsed) {
+          e.preventDefault();
+          document.getElementById('manualLat').value = parsed.lat.toFixed(6);
+          document.getElementById('manualLng').value = parsed.lng.toFixed(6);
+          setPinLocation(parsed.lat, parsed.lng, 'ใส่ค่าตำแหน่งเอง', null, true);
+        }
+      });
+
+      ['manualLat', 'manualLng'].forEach(function(id) {
+        document.getElementById(id).addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyManualCoords();
+          }
+        });
+      });
+
+      document.getElementById('quickCoordPaste').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          parseQuickCoord();
+        }
+      });
+
+      if (getActiveApiUrl()) {
+        loadPopulationList(false);
+      } else {
+        document.getElementById('popCountBadge').textContent = 'รอตั้งค่า API';
+      }
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          function(pos) {
+            updateLiveGpsVisual(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false);
+            formMapCtrl.flyTo(pos.coords.longitude, pos.coords.latitude, 17);
+          },
+          function() {},
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      setTimeout(initApp, 0);
+    } else {
+      window.addEventListener('load', initApp);
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(initApp, 150);
+      });
+    }
+
+    // ==========================================
+    // Pin Mode Logic
+    // ==========================================
+    function switchPinMode(mode) {
+      var isWalk = (mode === 'walk');
+      document.getElementById('btnModeWalk').classList.toggle('active', isWalk);
+      document.getElementById('btnModeManual').classList.toggle('active', !isWalk);
+      document.getElementById('walkModePanel').style.display = isWalk ? 'block' : 'none';
+      document.getElementById('manualModePanel').style.display = isWalk ? 'none' : 'block';
+    }
+
+    function setPinLocation(lat, lng, modeLabel, accuracy, shouldFly) {
+      var latNum = parseFloat(lat);
+      var lngNum = parseFloat(lng);
+      if (!isFinite(latNum) || !isFinite(lngNum) || latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+        showAlert('พิกัดไม่ถูกต้อง', 'ละติจูดต้องอยู่ระหว่าง -90 ถึง 90 และลองจิจูดต้องอยู่ระหว่าง -180 ถึง 180', 'warning');
+        return false;
+      }
+
+      var latStr = latNum.toFixed(6);
+      var lngStr = lngNum.toFixed(6);
+
+      document.getElementById('userLat').value = latStr;
+      document.getElementById('userLng').value = lngStr;
+      document.getElementById('manualLat').value = latStr;
+      document.getElementById('manualLng').value = lngStr;
+
+      pinModeUsed = modeLabel;
+      lastPinnedAccuracy = (accuracy !== null && accuracy !== undefined) ? ('±' + Math.round(accuracy) + ' ม.') : '';
+
+      document.getElementById('coordSummary').classList.add('confirmed');
+      var badge = document.getElementById('pinStatusBadge');
+      badge.className = 'badge bg-success me-2';
+      badge.textContent = 'ยืนยันพิกัดแล้ว';
+      document.getElementById('pinCoordText').textContent = latStr + ', ' + lngStr;
+      document.getElementById('pinModeText').textContent = lastPinnedAccuracy ? (modeLabel + ' (' + lastPinnedAccuracy + ')') : modeLabel;
+
+      if (formMapCtrl) {
+        var houseLbl = document.getElementById('houseNo').value.trim() || 'จุดบ้าน';
+        formMapCtrl.setPin({
+          lat: latNum,
+          lng: lngNum,
+          color: '#ef4444',
+          label: houseLbl,
+          iconClass: 'bi-house-fill',
+          draggable: true,
+          onDragEnd: function(newLat, newLng) {
+            setPinLocation(newLat, newLng, 'ลากหมุดปรับตำแหน่ง', null, false);
+          }
+        });
+        if (shouldFly) {
+          formMapCtrl.flyTo(lngNum, latNum, Math.max(formMapCtrl.getZoom(), 18));
+        }
+      }
+      return true;
+    }
+
+    function clearPinnedMarker() {
+      if (formMapCtrl) formMapCtrl.setPin(null);
+      document.getElementById('userLat').value = '';
+      document.getElementById('userLng').value = '';
+      document.getElementById('manualLat').value = '';
+      document.getElementById('manualLng').value = '';
+      document.getElementById('quickCoordPaste').value = '';
+      pinModeUsed = '';
+      lastPinnedAccuracy = '';
+
+      document.getElementById('coordSummary').classList.remove('confirmed');
+      var badge = document.getElementById('pinStatusBadge');
+      badge.className = 'badge bg-warning text-dark me-2';
+      badge.textContent = 'ยังไม่ปักหมุด';
+      document.getElementById('pinCoordText').textContent = 'กรุณากดปักหมุด GPS ใส่ค่าพิกัด หรือแตะบนแผนที่';
+      document.getElementById('pinModeText').textContent = '';
+    }
+
+    // ==========================================
+    // Live Walk Tracking (GPS)
+    // ==========================================
+    function toggleWalkTracking() {
+      if (watchId !== null) stopWalkTracking();
+      else startWalkTracking();
+    }
+
+    function startWalkTracking() {
+      if (!navigator.geolocation) {
+        showAlert('ไม่รองรับ GPS', 'เบราว์เซอร์นี้ไม่รองรับการดึงตำแหน่ง', 'error');
+        return;
+      }
+      var btn = document.getElementById('btnToggleWalk');
+      btn.className = 'btn btn-danger w-100';
+      btn.innerHTML = '<i class="bi bi-stop-fill me-1"></i> หยุดติดตาม GPS';
+
+      var accBadge = document.getElementById('gpsAccuracyBadge');
+      accBadge.className = 'badge bg-primary-subtle text-primary border px-3 py-2';
+      accBadge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังค้นหาสัญญาณ GPS...';
+
+      watchId = navigator.geolocation.watchPosition(
+        function(pos) {
+          var lat = pos.coords.latitude;
+          var lng = pos.coords.longitude;
+          updateLiveGpsVisual(lat, lng, pos.coords.accuracy, true);
+          if (document.getElementById('autoFollowGps').checked && formMapCtrl) {
+            formMapCtrl.easeTo(lng, lat, Math.max(formMapCtrl.getZoom(), 18));
+          }
+        },
+        handleGeoError,
+        { enableHighAccuracy: true, maximumAge: 1500, timeout: 15000 }
+      );
+    }
+
+    function stopWalkTracking() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      var btn = document.getElementById('btnToggleWalk');
+      btn.className = 'btn btn-primary w-100';
+      btn.innerHTML = '<i class="bi bi-play-fill me-1"></i> เริ่มเดินติดตาม GPS';
+    }
+
+    function updateLiveGpsVisual(lat, lng, accuracy, recordTrail) {
+      liveGps = { lat: lat, lng: lng, accuracy: accuracy };
+      if (formMapCtrl) {
+        formMapCtrl.setGpsDot(lat, lng);
+        formMapCtrl.setAccuracyCircle(lat, lng, accuracy);
+      }
+
+      var accRounded = Math.round(accuracy || 0);
+      var badge = document.getElementById('gpsAccuracyBadge');
+      if (accRounded <= 10) {
+        badge.className = 'badge bg-success-subtle text-success border border-success-subtle px-3 py-2';
+        badge.innerHTML = '<i class="bi bi-reception-4 me-1"></i> แม่นยำสูง (±' + accRounded + ' ม.)';
+      } else if (accRounded <= 25) {
+        badge.className = 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2';
+        badge.innerHTML = '<i class="bi bi-reception-3 me-1"></i> แม่นยำปานกลาง (±' + accRounded + ' ม.)';
+      } else {
+        badge.className = 'badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2';
+        badge.innerHTML = '<i class="bi bi-reception-1 me-1"></i> สัญญาณอ่อน (±' + accRounded + ' ม.)';
+      }
+
+      document.getElementById('liveCoordReadout').textContent = 'ตำแหน่งปัจจุบัน: ' + lat.toFixed(6) + ', ' + lng.toFixed(6);
+
+      if (recordTrail && accRounded <= 60) {
+        if (walkPathCoords.length === 0) {
+          walkPathCoords.push([lng, lat]);
+        } else {
+          var prev = walkPathCoords[walkPathCoords.length - 1];
+          var moved = calcDistanceMeters(prev[1], prev[0], lat, lng);
+          if (moved >= 2) {
+            walkPathCoords.push([lng, lat]);
+            walkTotalMeters += moved;
+          }
+        }
+        document.getElementById('walkDistance').textContent = (walkTotalMeters >= 1000)
+          ? ((walkTotalMeters / 1000).toFixed(2) + ' กม.')
+          : (Math.round(walkTotalMeters) + ' ม.');
+        if (formMapCtrl) formMapCtrl.setWalkTrail(walkPathCoords);
+      }
+    }
+
+    function clearWalkTrail() {
+      walkPathCoords = [];
+      walkTotalMeters = 0;
+      document.getElementById('walkDistance').textContent = '0 ม.';
+      if (formMapCtrl) formMapCtrl.setWalkTrail([]);
+    }
+
+    function getSingleLocation(autoPin) {
+      if (!navigator.geolocation) {
+        showAlert('ไม่รองรับ GPS', 'เบราว์เซอร์นี้ไม่รองรับการดึงตำแหน่ง', 'error');
+        return;
+      }
+      var badge = document.getElementById('gpsAccuracyBadge');
+      badge.className = 'badge bg-primary-subtle text-primary border px-3 py-2';
+      badge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> กำลังจับพิกัด...';
+
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          var lat = pos.coords.latitude;
+          var lng = pos.coords.longitude;
+          var acc = pos.coords.accuracy;
+          updateLiveGpsVisual(lat, lng, acc, false);
+          if (autoPin) {
+            setPinLocation(lat, lng, 'เดินปักหมุด (GPS)', acc, true);
+            showToast('success', 'ปักหมุดเรียบร้อย (±' + Math.round(acc) + ' ม.)');
+          } else if (formMapCtrl) {
+            formMapCtrl.flyTo(lng, lat, 18);
+          }
+        },
+        handleGeoError,
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    function pinCurrentGps() {
+      if (liveGps) {
+        setPinLocation(liveGps.lat, liveGps.lng, 'เดินปักหมุด (GPS)', liveGps.accuracy, true);
+        showToast('success', 'ปักหมุด ณ ตำแหน่งปัจจุบัน (±' + Math.round(liveGps.accuracy) + ' ม.)');
+      } else {
+        getSingleLocation(true);
+      }
+    }
+
+    function handleGeoError(err) {
+      var badge = document.getElementById('gpsAccuracyBadge');
+      var msg = 'ไม่สามารถดึงตำแหน่งได้';
+      if (err && err.code === 1) msg = 'ถูกบล็อกสิทธิ์ GPS กรุณาอนุญาตหรือเปิดผ่าน Chrome/Safari';
+      else if (err && err.code === 2) msg = 'ไม่พบสัญญาณดาวเทียม GPS';
+      else if (err && err.code === 3) msg = 'หมดเวลาค้นหาตำแหน่ง กรุณาลองใหม่';
+
+      badge.className = 'badge bg-danger-subtle text-danger border px-3 py-2';
+      badge.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> ' + msg;
+    }
+
+    // ==========================================
+    // Manual Coordinates
+    // ==========================================
+    function parseCoordString(raw) {
+      if (!raw) return null;
+      var text = raw.trim();
+      var commaMatch = text.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+      if (commaMatch) {
+        return { lat: parseFloat(commaMatch[1]), lng: parseFloat(commaMatch[2]) };
+      }
+      var spaceMatch = text.match(/^(-?\d{1,2}(?:\.\d+)?)\s+(-?\d{1,3}(?:\.\d+)?)$/);
+      if (spaceMatch) {
+        return { lat: parseFloat(spaceMatch[1]), lng: parseFloat(spaceMatch[2]) };
+      }
+      return null;
+    }
+
+    function parseQuickCoord() {
+      var raw = document.getElementById('quickCoordPaste').value;
+      var parsed = parseCoordString(raw);
+      if (!parsed) {
+        showAlert('รูปแบบพิกัดไม่ถูกต้อง', 'กรุณาวางพิกัดในรูปแบบ เช่น 17.986300, 104.015200', 'info');
+        return;
+      }
+      document.getElementById('manualLat').value = parsed.lat.toFixed(6);
+      document.getElementById('manualLng').value = parsed.lng.toFixed(6);
+      if (setPinLocation(parsed.lat, parsed.lng, 'ใส่ค่าตำแหน่งเอง', null, true)) {
+        showToast('success', 'ปักหมุดตามพิกัดแล้ว');
+      }
+    }
+
+    function applyManualCoords() {
+      var latVal = document.getElementById('manualLat').value;
+      var lngVal = document.getElementById('manualLng').value;
+      if (!latVal || !lngVal) {
+        var quick = document.getElementById('quickCoordPaste').value;
+        if (quick) return parseQuickCoord();
+        showAlert('กรอกพิกัดไม่ครบ', 'กรุณาระบุทั้งละติจูดและลองจิจูด', 'warning');
+        return;
+      }
+      if (setPinLocation(latVal, lngVal, 'ใส่ค่าตำแหน่งเอง', null, true)) {
+        showToast('success', 'ปักหมุดตามค่าตำแหน่งแล้ว');
+      }
+    }
+
+    // ==========================================
+    // Photo Preview & Compression
+    // ==========================================
+    function handlePhotoPreview(input) {
+      var file = input.files && input.files[0];
+      if (!file) { clearPhoto(); return; }
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById('photoPreview').src = e.target.result;
+        document.getElementById('photoPreviewWrap').style.display = 'block';
+        var sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+        document.getElementById('photoInfoText').textContent = 'ไฟล์ที่เลือก: ' + file.name + ' (' + sizeMB + ' MB)';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+      document.getElementById('photoFile').value = '';
+      document.getElementById('photoPreview').removeAttribute('src');
+      document.getElementById('photoPreviewWrap').style.display = 'none';
+      document.getElementById('photoInfoText').textContent = 'ระบบจะย่อขนาดภาพอัตโนมัติก่อนอัปโหลดเพื่อให้ส่งไวขึ้น';
+    }
+
+    function compressImage(file) {
+      var maxSize = 1280;
+      var quality = 0.78;
+      return new Promise(function(resolve) {
+        var reader = new FileReader();
+        reader.onload = function(event) {
+          var img = new Image();
+          img.onload = function() {
+            var width = img.width;
+            var height = img.height;
+            if (width > maxSize || height > maxSize) {
+              if (width > height) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              } else {
+                width = Math.round((width * maxSize) / height);
+                height = maxSize;
+              }
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            var dataUrl = canvas.toDataURL('image/jpeg', quality);
+            var baseName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+            resolve({ photo: dataUrl, photoType: 'image/jpeg', photoName: baseName });
+          };
+          img.onerror = function() {
+            resolve({ photo: event.target.result, photoType: file.type, photoName: file.name });
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==========================================
+    // Form Submission
+    // ==========================================
+    function markLocalPopulationPinned(updatedRowNum, houseId, refId, lat, lng, fullName) {
+      var normHid = normalizeHouseId(houseId);
+      for (var i = 0; i < populationList.length; i++) {
+        var it = populationList[i];
+        var matchByRow = updatedRowNum && it.rowNum === updatedRowNum;
+        var matchByHid = !updatedRowNum && normHid && normalizeHouseId(it.houseId) === normHid;
+        if (matchByRow || matchByHid) {
+          it.status = 'ปักหมุดแล้ว';
+          it.refId = refId;
+          it.lat = lat;
+          it.lng = lng;
+          if (fullName && it.name.indexOf('[ตรวจสอบชื่อ') === 0) {
+            it.name = fullName;
+            it.searchKey = buildPopSearchKey(it);
+          }
+          break;
+        }
+      }
+      var prevBan = document.getElementById('popBanFilter').value;
+      updatePopulationSummary();
+      populateBanFilter(prevBan);
+      filterPopulationList(false);
+    }
+
+    document.getElementById('houseForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var firstName = document.getElementById('firstName').value.trim();
+      var lastName = document.getElementById('lastName').value.trim();
+      var houseNo = document.getElementById('houseNo').value.trim();
+      var houseId = normalizeHouseId(document.getElementById('houseIdInput').value);
+      var popRow = parseInt(document.getElementById('selectedPopRow').value, 10) || 0;
+      var addressExtra = document.getElementById('addressExtra').value.trim();
+      var phone = document.getElementById('phone').value.trim();
+      var houseType = document.getElementById('houseType').value;
+      var householdGroup = document.getElementById('householdGroup').value;
+      var noteDetail = document.getElementById('noteDetail').value.trim();
+      var lat = document.getElementById('userLat').value.trim();
+      var lng = document.getElementById('userLng').value.trim();
+
+      if (!firstName || !lastName || !houseNo) {
+        showAlert('ข้อมูลไม่ครบถ้วน', 'กรุณากรอก ชื่อ นามสกุล และบ้านเลขที่', 'warning');
+        return;
+      }
+      if (!lat || !lng) {
+        showAlert('ยังไม่ได้ปักหมุดพิกัด', 'กรุณาปักหมุดตำแหน่งบ้านแบบเดิน GPS ใส่ค่าพิกัด หรือแตะบนแผนที่', 'warning');
+        return;
+      }
+
+      showLoading('กำลังบันทึกข้อมูล...');
+      var fileInput = document.getElementById('photoFile');
+      var file = fileInput.files && fileInput.files[0];
+      var photoTask = file
+        ? compressImage(file)
+        : Promise.resolve({ photo: '', photoType: '', photoName: '' });
+
+      photoTask.then(function(photoData) {
+        var fullName = (firstName + ' ' + lastName).replace(/\s+/g, ' ').trim();
+        var fullAddress = addressExtra ? ('บ้านเลขที่ ' + houseNo + ' ' + addressExtra) : ('บ้านเลขที่ ' + houseNo);
+        var pinInfo = lastPinnedAccuracy ? (pinModeUsed + ' (' + lastPinnedAccuracy + ')') : (pinModeUsed || 'ไม่ระบุ');
+        var lines = [
+          '🏠 บ้านเลขที่: ' + houseNo,
+          '👤 ชื่อ-สกุล: ' + fullName
+        ];
+        if (houseId) lines.push('🪪 รหัสประจำบ้าน: ' + houseId);
+        if (addressExtra) lines.push('📍 ที่อยู่: ' + addressExtra);
+        lines.push('🏷️ ประเภท: ' + houseType);
+        lines.push('🛰️ วิธีปักหมุด: ' + pinInfo);
+        if (noteDetail) lines.push('📝 หมายเหตุ: ' + noteDetail);
+
+        var submitData = {
+          name: fullName,
+          phone: phone || '-',
+          category: houseType,
+          location: fullAddress,
+          priority: householdGroup,
+          problem: lines.join('\n'),
+          lat: lat,
+          lng: lng,
+          firstName: firstName,
+          lastName: lastName,
+          houseNo: houseNo,
+          houseId: houseId,
+          popRow: popRow,
+          addressExtra: addressExtra,
+          pinMode: pinInfo,
+          photo: photoData.photo,
+          photoType: photoData.photoType,
+          photoName: photoData.photoName
+        };
+
+        return callAPI('submitRequest', submitData).then(function(res) {
+          if (res && res.status === 'success') {
+            markLocalPopulationPinned(res.updatedPopRow || popRow, houseId, res.id, lat, lng, fullName);
+            var html = escapeHtml(fullAddress) + '<br><b>' + escapeHtml(fullName) + '</b><br><br>' +
+              '<span class="badge bg-light text-dark border fs-6">ID: ' + escapeHtml(res.id) + '</span>';
+            return showAlert('บันทึกพิกัดบ้านสำเร็จ!', '', 'success', html).then(function() {
+              document.getElementById('houseForm').reset();
+              clearPhoto();
+              clearPinnedMarker();
+              clearSelectedPopulation(false);
+              window.scrollTo(0, 0);
+            });
+          }
+          showAlert('เกิดข้อผิดพลาด', (res && res.message) || 'ไม่สามารถบันทึกข้อมูลได้', 'error');
+        });
+      }).catch(function(err) {
+        showAlert('เกิดข้อผิดพลาด', getErrorMessage(err, 'ไม่สามารถติดต่อเซิร์ฟเวอร์ API ได้'), 'error');
+      });
+    });
+
+    // ==========================================
+    // All Houses Map Tab
+    // ==========================================
+    function initMapTab() {
+      if (!eventMapCtrl) {
+        eventMapCtrl = createHybridMapController('eventMap', 'eventMapWrapper', 13, false);
+      } else {
+        eventMapCtrl.resize();
+      }
+      setTimeout(function() { if (eventMapCtrl) eventMapCtrl.resize(); }, 250);
+      loadMapData();
+    }
+
+    function loadMapData() {
+      callAPI('getMapRepairData').then(function(data) {
+        rawMapData = Array.isArray(data) ? data : [];
+        filterMapMarkers();
+      }).catch(function(err) {
+        showAlert('เกิดข้อผิดพลาด', getErrorMessage(err, 'โหลดข้อมูลแผนที่ไม่สำเร็จ'), 'error');
+      });
+    }
+
+    function extractHouseLabel(item) {
+      if (item.houseNo) return String(item.houseNo).trim();
+      var loc = String(item.location || '').trim();
+      var match = loc.match(/บ้านเลขที่\s*([^\s]+)/);
+      if (match) return match[1];
+      if (loc) return loc.split(/\s+/)[0];
+      return item.name ? String(item.name).split(/\s+/)[0] : '';
+    }
+
+    function filterMapMarkers() {
+      if (!eventMapCtrl) return;
+
+      var searchText = document.getElementById('mapSearch').value.toLowerCase().trim();
+      var searchNoDash = searchText.replace(/-/g, '');
+      var statusVal = document.getElementById('mapStatusFilter').value;
+      var dateFrom = document.getElementById('mapDateFrom').value;
+      var dateTo = document.getElementById('mapDateTo').value;
+      var itemsToRender = [];
+      var coords = [];
+
+      for (var i = 0; i < rawMapData.length; i++) {
+        var item = rawMapData[i];
+        var lat = parseFloat(item.lat);
+        var lng = parseFloat(item.lng);
+        if (!isFinite(lat) || !isFinite(lng)) continue;
+
+        var hidNorm = normalizeHouseId(item.houseId).toLowerCase();
+        var matchSearch = !searchText ||
+          String(item.name || '').toLowerCase().indexOf(searchText) !== -1 ||
+          String(item.id || '').toLowerCase().indexOf(searchText) !== -1 ||
+          String(item.houseNo || '').toLowerCase().indexOf(searchText) !== -1 ||
+          (searchNoDash && hidNorm.indexOf(searchNoDash) !== -1) ||
+          String(item.location || '').toLowerCase().indexOf(searchText) !== -1 ||
+          String(item.problem || '').toLowerCase().indexOf(searchText) !== -1;
+
+        var matchStatus = (statusVal === 'ALL') || (item.status === statusVal);
+
+        var matchDate = true;
+        if (item.date) {
+          var itemDateStr = '';
+          if (typeof item.date === 'string') {
+            itemDateStr = item.date.substring(0, 10);
+          } else {
+            var d = new Date(item.date);
+            if (!isNaN(d.getTime())) {
+              itemDateStr = d.getFullYear() + '-' +
+                String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                String(d.getDate()).padStart(2, '0');
+            }
+          }
+          if (dateFrom && itemDateStr && itemDateStr < dateFrom) matchDate = false;
+          if (dateTo && itemDateStr && itemDateStr > dateTo) matchDate = false;
+        }
+
+        if (!matchSearch || !matchStatus || !matchDate) continue;
+
+        var meta = STATUS_META[item.status] || { label: item.status || 'รอตรวจสอบ', color: '#f59e0b' };
+        var imgUrl = safeImageUrl(item.photoUrl);
+        var googleMapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng;
+
+        var popupHtml =
+          '<div style="min-width:220px; max-width:260px;">' +
+            (imgUrl ? '<img src="' + escapeHtml(imgUrl) + '" alt="ภาพบ้าน" style="width:100%;height:135px;object-fit:cover;border-radius:10px;margin-bottom:8px;">' : '') +
+            '<div class="d-flex justify-content-between align-items-center mb-2 gap-1">' +
+              '<span class="badge bg-light text-dark border">' + escapeHtml(item.id || '') + '</span>' +
+              '<span class="badge" style="background-color:' + meta.color + ';">' + escapeHtml(meta.label) + '</span>' +
+            '</div>' +
+            '<h6 class="fw-bold mb-1" style="color:#1e293b;">' + escapeHtml(item.name || '-') + '</h6>' +
+            (item.houseId ? '<div class="text-muted mb-1" style="font-size:0.75rem;">รหัสประจำบ้าน: ' + escapeHtml(item.houseId) + '</div>' : '') +
+            '<p class="mb-1 small text-secondary"><i class="bi bi-geo-alt-fill text-danger"></i> ' + escapeHtml(item.location || '-') + '</p>' +
+            '<div class="small text-dark bg-light rounded p-2 mb-2" style="white-space:pre-wrap; font-size:0.8rem;">' + escapeHtml(item.problem || '') + '</div>' +
+            '<div class="text-muted mb-2" style="font-size:0.74rem;">พิกัด: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</div>' +
+            '<a href="' + googleMapsUrl + '" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary w-100 text-white" style="border-radius:9px;">' +
+              '<i class="bi bi-sign-turn-right-fill me-1"></i> นำทางด้วย Google Maps' +
+            '</a>' +
+          '</div>';
+
+        itemsToRender.push({
+          lat: lat,
+          lng: lng,
+          color: meta.color,
+          label: extractHouseLabel(item),
+          iconClass: 'bi-house-fill',
+          popupHtml: popupHtml
+        });
+        coords.push([lng, lat]);
+      }
+
+      eventMapCtrl.setMarkers(itemsToRender);
+      document.getElementById('mapResultCount').textContent = 'แสดง ' + formatNumber(itemsToRender.length) + ' หลัง';
+
+      if (coords.length > 0) {
+        eventMapCtrl.fitBounds(coords, coords.length === 1 ? 17 : 16);
+      }
+    }
+
+    function resetMapFilters() {
+      document.getElementById('mapSearch').value = '';
+      document.getElementById('mapStatusFilter').value = 'ALL';
+      document.getElementById('mapDateFrom').value = '';
+      document.getElementById('mapDateTo').value = '';
+      filterMapMarkers();
+    }
+
+    function locateOnEventMap() {
+      if (!navigator.geolocation || !eventMapCtrl) return;
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          eventMapCtrl.setGpsDot(pos.coords.latitude, pos.coords.longitude);
+          eventMapCtrl.flyTo(pos.coords.longitude, pos.coords.latitude, 17);
+        },
+        function() { showToast('error', 'ไม่สามารถดึงตำแหน่งปัจจุบันได้'); },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // ==========================================
+    // Admin
+    // ==========================================
+    function handleLogin() {
+      showLoading('กำลังตรวจสอบ...');
+      var username = document.getElementById('adminUser').value;
+      var password = document.getElementById('adminPass').value;
+
+      callAPI('checkLogin', { username: username, password: password }).then(function(isValid) {
+        closeLoading();
+        if (isValid === true) {
+          isLoggedIn = true;
+          document.getElementById('admin-login-overlay').style.display = 'none';
+          document.getElementById('dashboard-content').style.display = 'block';
+          updatePopulationSummary();
+          loadDashboard();
+        } else {
+          showAlert('ข้อมูลไม่ถูกต้อง', 'Username หรือ Password ผิดพลาด', 'error');
+        }
+      }).catch(function(err) {
+        showAlert('เกิดข้อผิดพลาด', getErrorMessage(err, 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ'), 'error');
+      });
+    }
+
+    function loadDashboard() {
+      if (!isLoggedIn) return;
+      var tbody = document.getElementById('dashTable');
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">กำลังดึงข้อมูลล่าสุด...</td></tr>';
+
+      callAPI('getDashboardData').then(function(data) {
+        var rows = Array.isArray(data) ? data : [];
+        dashboardDataCache = {};
+        var html = '';
+
+        for (var i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var id = (row[0] === null || row[0] === undefined) ? '' : String(row[0]);
+          var name = row[2] || '-';
+          var phone = row[3] || '-';
+          var problem = row[5] || '-';
+          var status = row[7] || 'Pending';
+          var note = row[8] || '';
+          var priority = row[9] || 'ครัวเรือนทั่วไป';
+          var repairDate = row[10] || '';
+          var assignee = row[11] || '';
+          var houseId = row[20] || '';
+
+          dashboardDataCache[id] = { status: status, note: note, assignee: assignee, date: repairDate };
+          var meta = STATUS_META[status] || STATUS_META['Pending'];
+          var pColor = /เฝ้าระวัง|ใหญ่/.test(priority) ? 'text-danger' :
+                       (/เปราะบาง|สูงอายุ|กลาง/.test(priority) ? 'text-warning-emphasis' : 'text-success');
+
+          html +=
+            '<tr>' +
+              '<td>' +
+                '<small class="text-muted">' + escapeHtml(id) + '</small>' +
+                (houseId ? ('<br><small class="text-secondary" style="font-size:0.72rem;">' + escapeHtml(houseId) + '</small>') : '') +
+                '<br><b class="' + pColor + ' small">' + escapeHtml(priority) + '</b>' +
+              '</td>' +
+              '<td><div class="fw-medium">' + escapeHtml(name) + '</div><small class="text-muted">' + escapeHtml(phone) + '</small></td>' +
+              '<td><div style="max-width:260px; white-space:pre-wrap; font-size:0.86rem;">' + escapeHtml(problem) + '</div></td>' +
+              '<td><span class="badge ' + meta.badge + '">' + escapeHtml(meta.label) + '</span></td>' +
+              '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-dark" style="border-radius:8px;" data-manage-id="' + escapeHtml(id) + '">จัดการ</button></td>' +
+            '</tr>';
+        }
+
+        tbody.innerHTML = html || '<tr><td colspan="5" class="text-center py-4 text-muted">ไม่พบข้อมูล</td></tr>';
+      }).catch(function() {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-danger">โหลดข้อมูลไม่สำเร็จ</td></tr>';
+      });
+    }
+
+    function openStatusModal(id) {
+      var data = dashboardDataCache[id];
+      if (!data) return;
+
+      document.getElementById('currentId').value = id;
+      document.getElementById('selectStatus').value = data.status || 'Pending';
+      document.getElementById('techNote').value = data.note || '';
+      document.getElementById('techAssignee').value = data.assignee || '';
+
+      var dateInput = document.getElementById('repairDate');
+      dateInput.value = '';
+      if (data.date) {
+        var raw = String(data.date).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          dateInput.value = raw;
+        } else {
+          var d = new Date(raw);
+          if (!isNaN(d.getTime())) {
+            dateInput.value = d.getFullYear() + '-' +
+              String(d.getMonth() + 1).padStart(2, '0') + '-' +
+              String(d.getDate()).padStart(2, '0');
+          }
+        }
+      }
+
+      if (!statusModal && typeof window.bootstrap !== 'undefined') {
+        statusModal = new window.bootstrap.Modal(document.getElementById('statusModal'));
+      }
+      if (statusModal) statusModal.show();
+    }
+
+    function saveStatusUpdate() {
+      var id = document.getElementById('currentId').value;
+      var status = document.getElementById('selectStatus').value;
+      var note = document.getElementById('techNote').value;
+      var assignee = document.getElementById('techAssignee').value;
+      var date = document.getElementById('repairDate').value;
+      if (!id) return;
+
+      showLoading('กำลังบันทึก...');
+      callAPI('updateStatus', { id: id, status: status, note: note, assignee: assignee, date: date }).then(function(result) {
+        if (result === 'Success') {
+          if (statusModal) statusModal.hide();
+          closeLoading();
+          showToast('success', 'อัปเดตข้อมูลเรียบร้อยแล้ว');
+          loadDashboard();
+          if (popLoadedOnce) {
+            loadPopulationList(false);
+          }
+        } else {
+          showAlert('เกิดข้อผิดพลาด', result || 'ไม่สามารถบันทึกได้', 'error');
+        }
+      }).catch(function(err) {
+        showAlert('เกิดข้อผิดพลาด', getErrorMessage(err, 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ'), 'error');
+      });
+    }
+
+    // ==========================================
+    // Stats
+    // ==========================================
+    function renderStats() {
+      updatePopulationSummary();
+      callAPI('getChartData').then(function(stats) {
+        var s = (stats && stats.status) ? stats.status : {};
+        var p = (stats && stats.priority) ? stats.priority : {};
+
+        var pending = s['Pending'] || 0;
+        var process = s['In Progress'] || 0;
+        var done = s['Completed'] || 0;
+        var cancel = s['Cancelled'] || 0;
+
+        document.getElementById('stat-pending').innerText = formatNumber(pending);
+        document.getElementById('stat-process').innerText = formatNumber(process);
+        document.getElementById('stat-done').innerText = formatNumber(done);
+        document.getElementById('stat-cancel').innerText = formatNumber(cancel);
+
+        if (typeof window.Chart === 'undefined') return;
+
+        if (statusChart) statusChart.destroy();
+        statusChart = new Chart(document.getElementById('statusChart'), {
+          type: 'doughnut',
+          data: {
+            labels: ['รอตรวจสอบ', 'ยืนยันพิกัดแล้ว', 'สำรวจครบถ้วน', 'บ้านร้าง / ยกเลิก'],
+            datasets: [{
+              data: [pending, process, done, cancel],
+              backgroundColor: ['#fbbf24', '#38bdf8', '#4ade80', '#f87171']
+            }]
+          },
+          options: { maintainAspectRatio: false }
+        });
+
+        var allLabels = ['ครัวเรือนทั่วไป', 'กลุ่มเปราะบาง/ผู้สูงอายุ', 'ควรติดตาม/เฝ้าระวัง'];
+        var keys = Object.keys(p);
+        for (var i = 0; i < keys.length; i++) {
+          if (keys[i] && allLabels.indexOf(keys[i]) === -1) allLabels.push(keys[i]);
+        }
+        var allValues = [];
+        var palette = ['#86efac', '#fde047', '#fca5a5', '#93c5fd', '#c4b5fd'];
+        var colors = [];
+        for (var j = 0; j < allLabels.length; j++) {
+          allValues.push(p[allLabels[j]] || 0);
+          colors.push(palette[j % palette.length]);
+        }
+
+        if (priorityChart) priorityChart.destroy();
+        priorityChart = new Chart(document.getElementById('priorityChart'), {
+          type: 'bar',
+          data: {
+            labels: allLabels,
+            datasets: [{
+              label: 'จำนวนบ้าน (หลัง)',
+              data: allValues,
+              backgroundColor: colors,
+              borderRadius: 8
+            }]
+          },
+          options: {
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        });
+      }).catch(function(err) {
+        console.error('Failed to load stats:', err);
+      });
+    }
+  </script>
+</body>
+</html>
